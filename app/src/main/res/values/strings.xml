@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">NIBPMonitor</string>
+    <string name="none_paired">No Device Has Been Paired</string>
+    <string name="scanning">device is scanning</string>
+    <string name="scan_finish">scan finish</string>
+    <string name="none_found">no device found</string>
+    <string name="fail_to_pair">fail to pair</string>
+    <string name="device_lost">device lost</string>
+    <string name="connecting">connecting device</string>
+    <string name="pairing_device">pairing device</string>
+    <string name="device_already_paired">device already paired</string>
+    <string name="device_already_connected">device already connected</string>
+    <string name="wait_for_connecting">wait for connecting</string>
+    <string name="bt_not_enabled_leaving">Bluetooth was not enabled. Leaving Bluetooth Chat</string>
+    <string name="select_device">select device</string>
+    <string name="temp_lead1_on">T1导联</string>
+    <string name="temp_lead1_off">T1脱落</string>
+    <string name="temp_lead2_on">T2导联</string>
+    <string name="temp_lead2_off">T2脱落</string>
+    <string name="nbp_start_mea">启动</string>
+    <string name="nbp_cuff_pressure">袖带压</string>
+    <string name="none_string">--</string>
+</resources>
