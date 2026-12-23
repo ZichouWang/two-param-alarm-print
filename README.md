@@ -1,1 +1,59 @@
+>  最后更新：2026-12-23
+
 固定版本：AGP 8.4.2 + Gradle 8.6 + Gradle JDK 17
+## 1\. 项目简介
+NIBPMonitor 是一个 Android 医疗信号采集应用：通过蓝牙连接采集设备，读取并显示双通道体温、无创血压（袖带压、收缩压、舒张压、平均压、脉率）等数据。
+仓库描述里的项目目标是“两参（BloodPressure \& Temperature）信号处理、参数超限报警与报警记录打印系统”；当前源码以采集显示链路为主，具体功能以代码为准。
+### 1.1 主要源码
+
+|文件|作用|
+|-|-|
+|`app/src/main/java/com/leyutek/nibpmonitor/MainActivity.java`|主界面入口：显示数据、界面逻辑|
+|`app/src/main/java/com/leyutek/nibpmonitor/BluetoothListActivity.java`|蓝牙扫描、配对和选择设备|
+|`app/src/main/java/com/leyutek/nibpmonitor/BluetoothService.java`|蓝牙连接、收发线程和连接状态管理|
+|`app/src/main/java/com/leyutek/nibpmonitor/tool/PackUnpack.java`|数据协议常量、打包与解包|
+|`app/src/main/java/com/leyutek/nibpmonitor/tool/ProParaBoardData.java`|体温、血压参数模型和解析结果|
+|`app/src/main/res/`|布局、图片、颜色、字符串等资源|
+|`app/src/test/`、`app/src/androidTest/`|示例单元测试、仪器测试|
+```text
+NIBPMonitor/
+├─ app/
+│  ├─ build.gradle              # app 模块配置
+│  ├─ proguard-rules.pro
+│  └─ src/main/                 # 源码、资源、AndroidManifest.xml
+├─ gradle/wrapper/             # Gradle Wrapper（必须提交）
+├─ build.gradle                # 根配置：AGP 版本、仓库
+├─ gradle.properties           # 团队共享的 Gradle 参数
+├─ settings.gradle
+├─ gradlew / gradlew.bat       # 用 Wrapper 构建的入口
+├─ local.properties            # 本机 SDK 路径（不提交）
+└─ .gitignore
+```
+
+## 2\. 项目概述
+### 2.1 准备环境
+
+* 安装 Android Studio 能支持 AGP 8.4.2 的版本。
+* 安装 **JDK 17**。2023.3.1 通常自带 JDK 17；2026.1.3 要在 Gradle JDK 里另外选择 JDK 17。
+* 在 SDK Manager 安装：**Android SDK Platform 28**、**Android SDK Build-Tools 34.0.0**、**Platform-Tools**。
+
+### 2.2 旧项目副本与本机文件
+
+* 已经有旧项目副本、并且 Sync 报错的：先关闭 Android Studio，删除项目根目录的 `.idea` 文件夹和所有 `\\\*.iml` 文件，再重新打开根目录。
+* 如果提示 `SDK location not found`：在 SDK Manager 装好 Platform 28，然后让 Android Studio 重新设置本机 SDK 路径。`local.properties` 不要提交。
+
+## 3\. 当前已知限制
+
+* 项目还在使用 `compileSdk / targetSdk 28`、Android Support Library 28 和旧版依赖。这是旧项目遗留，不是本次版本升级造成的。
+* 暂时没有配置正式版签名；做 release 前需要另建签名配置，并且签名文件/密码绝不能进仓库。
+* 没有强制 CI；每次提交前至少自己跑 `assembleDebug` 和 `testDebugUnitTest`。
+* 如果要做 targetSdk 升级、AndroidX 迁移或大批依赖升级，请单独开任务，不要顺手和普通功能改动混在一起。
+
+## 4\. 参考资料
+
+* [Android Studio 版本与 AGP 兼容表](https://developer.android.com/studio/releases)
+* [Android Gradle plugin 8.4 发行说明](https://developer.android.com/build/releases/agp-8-4-0-release-notes)
+* [Gradle 8.6 兼容性说明](https://docs.gradle.org/8.6/userguide/compatibility.html)
+* [GitHub 官方 Android `.gitignore` 模板](https://github.com/github/gitignore/blob/main/Android.gitignore)
+* [Git 中文入门](https://git-scm.com/book/zh/v2)
+
