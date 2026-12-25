@@ -20,6 +20,9 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.leyutek.nibpmonitor.resource.PermissionHelper;
+import com.leyutek.nibpmonitor.resource.PermissionKind;
+
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Set;
@@ -126,25 +129,12 @@ public class BluetoothListActivity extends Activity {
             mBluetoothAdapter.cancelDiscovery();
         }
         mNewDevicesArrayAdapter.clear();
-        //开始扫描蓝牙设备
-        //判断蓝牙权限是否打开，否则请求权限
-        if(Build.VERSION.SDK_INT > Build.VERSION_CODES.M)
-        {
-            int permissionCheck = 0;
-            permissionCheck = this.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION);
-            permissionCheck += this.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION);
-            if (permissionCheck != 2) {
-                this.requestPermissions( //请求授权
-                        new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION}, REQUEST_LOCATION);
-            }
-            else { //开始扫描蓝牙设备
-                mBluetoothAdapter.startDiscovery();
-            }
+        //第3轮：所有权限检查/申请统一走 PermissionHelper（不再散落调用 checkSelfPermission）。
+        if (!PermissionHelper.isGranted(this, PermissionKind.BLUETOOTH)) {
+            PermissionHelper.request(this, PermissionKind.BLUETOOTH, REQUEST_LOCATION);
+            return;
         }
-        else { //开始扫描蓝牙设备
-            mBluetoothAdapter.startDiscovery();
-        }
+        mBluetoothAdapter.startDiscovery();
     }
 
     /**
@@ -154,16 +144,13 @@ public class BluetoothListActivity extends Activity {
      * @param grantResults 授权结果
      */
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        switch (requestCode) {
-            case REQUEST_LOCATION:
-                if (grantResults.length > 0
-                        && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    //开始扫描蓝牙设备
-                    mBluetoothAdapter.startDiscovery();
-                } else {
-                    Toast.makeText(getApplicationContext(), "蓝牙权限申请失败，无法搜索设备", Toast.LENGTH_SHORT).show();
-                }
-                break;
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_LOCATION) return;
+        if (PermissionHelper.isGranted(this, PermissionKind.BLUETOOTH)) {
+            //权限统一入口返回后，再开始扫描蓝牙设备。
+            mBluetoothAdapter.startDiscovery();
+        } else {
+            Toast.makeText(getApplicationContext(), "蓝牙权限申请失败，无法搜索设备", Toast.LENGTH_SHORT).show();
         }
     }
     /**
