@@ -21,6 +21,6 @@ public class ExampleInstrumentedTest {
         // Context of the app under test.
         Context appContext = InstrumentationRegistry.getTargetContext();
 
-        assertEquals("com.leyutek.tempmonitor", appContext.getPackageName());
+        assertEquals("com.leyutek.nibpmonitor", appContext.getPackageName());
     }
 }
