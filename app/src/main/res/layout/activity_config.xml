@@ -1,0 +1,666 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/config_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ui_background"
+    android:orientation="vertical">
+
+    <!-- Header: deep navy, high-contrast title; back and saved state are always visible. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="68dp"
+        android:background="@color/ui_navy"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="12dp"
+        android:paddingRight="20dp">
+
+        <Button
+            android:id="@+id/btn_config_back"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="@android:color/transparent"
+            android:contentDescription="返回"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:text="‹  返回"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_on_navy"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingLeft="8dp"
+            android:text="阈值与报警设置"
+            android:textColor="@color/ui_on_navy"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_config_state"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:text="已保存"
+            android:textColor="@color/ui_success_bg"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="20dp"
+            android:paddingTop="16dp"
+            android:paddingRight="20dp"
+            android:paddingBottom="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/ui_notice"
+                android:padding="14dp"
+                android:text="⚠ 演示配置：以下默认值尚未经临床确认，仅用于流程验证；不是医疗建议。"
+                android:textColor="@color/ui_warning_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="修改任意数值后，点底部「保存配置」才会生效；未保存的值不会写入。"
+                android:textColor="@color/ui_text_secondary"
+                android:textSize="14sp" />
+
+            <!-- Two columns on the tablet: left = temperature + blood pressure, right = pulse + rules. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:weightSum="2">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingRight="8dp">
+
+                    <!-- Temperature threshold card -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        android:background="@drawable/ui_card"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="体温阈值"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="低于低限或高于高限时进入异常判读"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginRight="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:labelFor="@id/et_temperature_low"
+                                    android:text="低限 °C"
+                                    android:textColor="@color/ui_text_secondary"
+                                    android:textSize="13sp" />
+
+                                <EditText
+                                    android:id="@+id/et_temperature_low"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="48dp"
+                                    android:layout_marginTop="4dp"
+                                    android:background="@drawable/ui_input"
+                                    android:contentDescription="体温低限，摄氏度"
+                                    android:inputType="numberDecimal"
+                                    android:maxLength="6"
+                                    android:paddingLeft="10dp"
+                                    android:paddingRight="10dp"
+                                    android:selectAllOnFocus="true"
+                                    android:singleLine="true"
+                                    android:textSize="20sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:labelFor="@id/et_temperature_high"
+                                    android:text="高限 °C"
+                                    android:textColor="@color/ui_text_secondary"
+                                    android:textSize="13sp" />
+
+                                <EditText
+                                    android:id="@+id/et_temperature_high"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="48dp"
+                                    android:layout_marginTop="4dp"
+                                    android:background="@drawable/ui_input"
+                                    android:contentDescription="体温高限，摄氏度"
+                                    android:inputType="numberDecimal"
+                                    android:maxLength="6"
+                                    android:paddingLeft="10dp"
+                                    android:paddingRight="10dp"
+                                    android:selectAllOnFocus="true"
+                                    android:singleLine="true"
+                                    android:textSize="20sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Blood pressure grading thresholds: 3 rows, 2 inputs each. -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/ui_card"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="血压分级阈值"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="每级填起算值，单位 mmHg；1 级 &lt; 2 级 &lt; 3 级"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="54dp"
+                                android:layout_height="wrap_content"
+                                android:text="分级"
+                                android:textColor="@color/ui_text_secondary"
+                                android:textSize="13sp" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="收缩压"
+                                android:textColor="@color/ui_text_secondary"
+                                android:textSize="13sp" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="舒张压"
+                                android:textColor="@color/ui_text_secondary"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="54dp"
+                                android:layout_height="wrap_content"
+                                android:text="1 级"
+                                android:textColor="@color/ui_text_primary"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <EditText
+                                android:id="@+id/et_systolic_1"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginRight="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/ui_input"
+                                android:contentDescription="收缩压一级起算值，毫米汞柱"
+                                android:inputType="number"
+                                android:maxLength="4"
+                                android:paddingLeft="8dp"
+                                android:paddingRight="8dp"
+                                android:selectAllOnFocus="true"
+                                android:singleLine="true"
+                                android:textSize="18sp" />
+
+                            <EditText
+                                android:id="@+id/et_diastolic_1"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/ui_input"
+                                android:contentDescription="舒张压一级起算值，毫米汞柱"
+                                android:inputType="number"
+                                android:maxLength="4"
+                                android:paddingLeft="8dp"
+                                android:paddingRight="8dp"
+                                android:selectAllOnFocus="true"
+                                android:singleLine="true"
+                                android:textSize="18sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="54dp"
+                                android:layout_height="wrap_content"
+                                android:text="2 级"
+                                android:textColor="@color/ui_text_primary"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <EditText
+                                android:id="@+id/et_systolic_2"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginRight="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/ui_input"
+                                android:contentDescription="收缩压二级起算值，毫米汞柱"
+                                android:inputType="number"
+                                android:maxLength="4"
+                                android:paddingLeft="8dp"
+                                android:paddingRight="8dp"
+                                android:selectAllOnFocus="true"
+                                android:singleLine="true"
+                                android:textSize="18sp" />
+
+                            <EditText
+                                android:id="@+id/et_diastolic_2"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/ui_input"
+                                android:contentDescription="舒张压二级起算值，毫米汞柱"
+                                android:inputType="number"
+                                android:maxLength="4"
+                                android:paddingLeft="8dp"
+                                android:paddingRight="8dp"
+                                android:selectAllOnFocus="true"
+                                android:singleLine="true"
+                                android:textSize="18sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="54dp"
+                                android:layout_height="wrap_content"
+                                android:text="3 级"
+                                android:textColor="@color/ui_text_primary"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <EditText
+                                android:id="@+id/et_systolic_3"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginRight="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/ui_input"
+                                android:contentDescription="收缩压三级起算值，毫米汞柱"
+                                android:inputType="number"
+                                android:maxLength="4"
+                                android:paddingLeft="8dp"
+                                android:paddingRight="8dp"
+                                android:selectAllOnFocus="true"
+                                android:singleLine="true"
+                                android:textSize="18sp" />
+
+                            <EditText
+                                android:id="@+id/et_diastolic_3"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/ui_input"
+                                android:contentDescription="舒张压三级起算值，毫米汞柱"
+                                android:inputType="number"
+                                android:maxLength="4"
+                                android:paddingLeft="8dp"
+                                android:paddingRight="8dp"
+                                android:selectAllOnFocus="true"
+                                android:singleLine="true"
+                                android:textSize="18sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingLeft="8dp">
+
+                    <!-- Pulse threshold card -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        android:background="@drawable/ui_card"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="脉搏阈值"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="单位：次/分"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginRight="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:labelFor="@id/et_pulse_low"
+                                    android:text="低限 次/分"
+                                    android:textColor="@color/ui_text_secondary"
+                                    android:textSize="13sp" />
+
+                                <EditText
+                                    android:id="@+id/et_pulse_low"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="48dp"
+                                    android:layout_marginTop="4dp"
+                                    android:background="@drawable/ui_input"
+                                    android:contentDescription="脉搏低限，次每分钟"
+                                    android:inputType="number"
+                                    android:maxLength="3"
+                                    android:paddingLeft="10dp"
+                                    android:paddingRight="10dp"
+                                    android:selectAllOnFocus="true"
+                                    android:singleLine="true"
+                                    android:textSize="20sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:labelFor="@id/et_pulse_high"
+                                    android:text="高限 次/分"
+                                    android:textColor="@color/ui_text_secondary"
+                                    android:textSize="13sp" />
+
+                                <EditText
+                                    android:id="@+id/et_pulse_high"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="48dp"
+                                    android:layout_marginTop="4dp"
+                                    android:background="@drawable/ui_input"
+                                    android:contentDescription="脉搏高限，次每分钟"
+                                    android:inputType="number"
+                                    android:maxLength="3"
+                                    android:paddingLeft="10dp"
+                                    android:paddingRight="10dp"
+                                    android:selectAllOnFocus="true"
+                                    android:singleLine="true"
+                                    android:textSize="20sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Alert rule card -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        android:background="@drawable/ui_card"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="报警规则"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="连续异常防抖与复测提醒的规则参数"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginRight="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:labelFor="@id/et_consecutive_count"
+                                    android:text="连续异常次数（次）"
+                                    android:textColor="@color/ui_text_secondary"
+                                    android:textSize="13sp" />
+
+                                <EditText
+                                    android:id="@+id/et_consecutive_count"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="48dp"
+                                    android:layout_marginTop="4dp"
+                                    android:background="@drawable/ui_input"
+                                    android:contentDescription="连续异常触发次数"
+                                    android:inputType="number"
+                                    android:maxLength="2"
+                                    android:paddingLeft="10dp"
+                                    android:paddingRight="10dp"
+                                    android:selectAllOnFocus="true"
+                                    android:singleLine="true"
+                                    android:textSize="20sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:labelFor="@id/et_retest_interval"
+                                    android:text="复测间隔（分钟）"
+                                    android:textColor="@color/ui_text_secondary"
+                                    android:textSize="13sp" />
+
+                                <EditText
+                                    android:id="@+id/et_retest_interval"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="48dp"
+                                    android:layout_marginTop="4dp"
+                                    android:background="@drawable/ui_input"
+                                    android:contentDescription="复测提醒间隔，分钟"
+                                    android:inputType="number"
+                                    android:maxLength="4"
+                                    android:paddingLeft="10dp"
+                                    android:paddingRight="10dp"
+                                    android:selectAllOnFocus="true"
+                                    android:singleLine="true"
+                                    android:textSize="20sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+
+</LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@drawable/ui_footer_divider" />
+
+    <!-- Sticky action bar. The message area carries validation and save feedback. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/ui_surface"
+        android:gravity="center_vertical"
+        android:minHeight="64dp"
+        android:orientation="horizontal"
+        android:paddingLeft="20dp"
+        android:paddingTop="10dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:id="@+id/tv_config_message"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="4"
+            android:text="修改后请点击「保存配置」。"
+            android:textColor="@color/ui_text_secondary"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btn_config_reset"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginLeft="16dp"
+            android:background="@drawable/ui_button_secondary"
+            android:minWidth="112dp"
+            android:minHeight="48dp"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:text="恢复默认"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_primary"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/btn_config_save"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginLeft="12dp"
+            android:background="@drawable/ui_button_primary"
+            android:minWidth="132dp"
+            android:minHeight="48dp"
+            android:paddingLeft="20dp"
+            android:paddingRight="20dp"
+            android:text="保存配置"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_on_navy"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>
