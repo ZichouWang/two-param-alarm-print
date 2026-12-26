@@ -11,4 +11,23 @@
     <color name="color_purple">#FF00FF</color>
     <color name="color_white">#f7f8f8</color>
     <color name="color_light_white">#ffffff</color>
+    <!-- Round 2 configuration UI palette (medical workplace / high contrast) -->
+    <color name="ui_background">#F2F5F8</color>
+    <color name="ui_surface">#FFFFFF</color>
+    <color name="ui_navy">#0E3B52</color>
+    <color name="ui_text_primary">#1B2B36</color>
+    <color name="ui_text_secondary">#5A6C79</color>
+    <color name="ui_border">#C5D1DA</color>
+    <color name="ui_primary">#0A6E92</color>
+    <color name="ui_primary_dark">#08546F</color>
+    <color name="ui_input_bg">#FBFDFE</color>
+    <color name="ui_input_focus">#E7F4FA</color>
+    <color name="ui_warning_bg">#FFF4D6</color>
+    <color name="ui_warning_text">#724C00</color>
+    <color name="ui_warning_border">#E2BF69</color>
+    <color name="ui_error">#A61B1B</color>
+    <color name="ui_success">#1E6B4D</color>
+    <color name="ui_success_bg">#E5F4EC</color>
+    <color name="ui_on_navy">#FFFFFF</color>
+    <color name="ui_disabled">#9FB0BC</color>
 </resources>
