@@ -2,9 +2,11 @@ package com.leyutek.nibpmonitor;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.BroadcastReceiver;
+import android.content.DialogInterface;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -19,6 +21,9 @@ import android.widget.Button;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import com.leyutek.nibpmonitor.resource.PermissionHelper;
+import com.leyutek.nibpmonitor.resource.PermissionKind;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -126,25 +131,12 @@ public class BluetoothListActivity extends Activity {
             mBluetoothAdapter.cancelDiscovery();
         }
         mNewDevicesArrayAdapter.clear();
-        //开始扫描蓝牙设备
-        //判断蓝牙权限是否打开，否则请求权限
-        if(Build.VERSION.SDK_INT > Build.VERSION_CODES.M)
-        {
-            int permissionCheck = 0;
-            permissionCheck = this.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION);
-            permissionCheck += this.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION);
-            if (permissionCheck != 2) {
-                this.requestPermissions( //请求授权
-                        new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION}, REQUEST_LOCATION);
-            }
-            else { //开始扫描蓝牙设备
-                mBluetoothAdapter.startDiscovery();
-            }
+        //第3轮：所有权限检查/申请统一走 PermissionHelper（不再散落调用 checkSelfPermission）。
+        if (!PermissionHelper.isGranted(this, PermissionKind.BLUETOOTH)) {
+            PermissionHelper.request(this, PermissionKind.BLUETOOTH, REQUEST_LOCATION);
+            return;
         }
-        else { //开始扫描蓝牙设备
-            mBluetoothAdapter.startDiscovery();
-        }
+        mBluetoothAdapter.startDiscovery();
     }
 
     /**
@@ -154,16 +146,26 @@ public class BluetoothListActivity extends Activity {
      * @param grantResults 授权结果
      */
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        switch (requestCode) {
-            case REQUEST_LOCATION:
-                if (grantResults.length > 0
-                        && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    //开始扫描蓝牙设备
-                    mBluetoothAdapter.startDiscovery();
-                } else {
-                    Toast.makeText(getApplicationContext(), "蓝牙权限申请失败，无法搜索设备", Toast.LENGTH_SHORT).show();
-                }
-                break;
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_LOCATION) return;
+        if (PermissionHelper.isGranted(this, PermissionKind.BLUETOOTH)) {
+            //权限统一入口返回后，再开始扫描蓝牙设备。
+            mBluetoothAdapter.startDiscovery();
+        } else {
+            Toast.makeText(getApplicationContext(), "蓝牙权限申请失败，无法搜索设备", Toast.LENGTH_SHORT).show();
+            // Permanent denial: guide the user to the system app settings. The
+            // Resource Center has the same guidance for its own request path.
+            if (!PermissionHelper.shouldShowRationale(this, PermissionKind.BLUETOOTH)) {
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.ui_permission_required_title)
+                        .setMessage(R.string.ui_permission_settings_guide)
+                        .setNegativeButton(R.string.ui_action_not_now, null)
+                        .setPositiveButton(R.string.ui_action_go_settings, new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface dialog, int which) {
+                                PermissionHelper.openAppSettings(BluetoothListActivity.this);
+                            }
+                        }).show();
+            }
         }
     }
     /**

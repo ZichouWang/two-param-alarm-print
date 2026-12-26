@@ -15,6 +15,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.leyutek.nibpmonitor.R;
+import com.leyutek.nibpmonitor.resource.AppLogger;
+import com.leyutek.nibpmonitor.resource.ResourceCenterActivity;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,6 +36,7 @@ public class ConfigActivity extends Activity {
 
     private final Map<String, EditText> mFields = new LinkedHashMap<String, EditText>();
     private ConfigManager mConfigManager;
+    private AppLogger mLogger;
     private TextView mMessage;
     private TextView mState;
     private boolean mPopulating;
@@ -45,6 +48,8 @@ public class ConfigActivity extends Activity {
         setContentView(R.layout.activity_config);
 
         mConfigManager = ConfigManager.getInstance(getApplicationContext());
+        mLogger = AppLogger.getInstance(getApplicationContext());
+        mLogger.info("ConfigActivity", "config screen opened");
         mMessage = (TextView) findViewById(R.id.tv_config_message);
         mState = (TextView) findViewById(R.id.tv_config_state);
 
@@ -64,7 +69,7 @@ public class ConfigActivity extends Activity {
         populateFrom(mConfigManager.getConfig());
         String loadWarning = mConfigManager.getLastLoadWarning();
         if (loadWarning != null) {
-            Log.w("ConfigActivity", "config load warning: " + loadWarning);
+            mLogger.warn("ConfigActivity", "config load warning: " + loadWarning);
             showLoadWarning(loadWarning);
         } else {
             showNeutralMessage("修改后请点击「保存配置」。");
@@ -79,7 +84,11 @@ public class ConfigActivity extends Activity {
         findViewById(R.id.btn_config_reset).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { confirmResetDefaults(); }
         });
-
+        findViewById(R.id.btn_open_resources).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                startActivity(new android.content.Intent(ConfigActivity.this, ResourceCenterActivity.class));
+            }
+        });
     }
 
     private void bindField(int viewId, final String fieldKey) {
@@ -137,10 +146,12 @@ public class ConfigActivity extends Activity {
             setState("已保存", COLOR_NORMAL);
             mMessage.setText("配置已保存到本机。");
             mMessage.setTextColor(getResources().getColor(R.color.ui_success));
+            mLogger.info("ConfigActivity", "config saved");
             Toast.makeText(this, "配置已保存", Toast.LENGTH_SHORT).show();
         } else if (result.getStatus() == ConfigSaveResult.Status.VALIDATION_FAILED) {
             showValidation(result.getValidation());
         } else {
+            mLogger.warn("ConfigActivity", "config save failed: " + result.getMessage());
             mMessage.setText(result.getMessage());
             mMessage.setTextColor(getResources().getColor(R.color.ui_error));
             Toast.makeText(this, "保存失败：" + result.getMessage(), Toast.LENGTH_LONG).show();
@@ -157,6 +168,7 @@ public class ConfigActivity extends Activity {
                         ConfigSaveResult result = mConfigManager.resetToDefaults();
                         if (result.isSuccess()) {
                             populateFrom(mConfigManager.getConfig());
+                            mLogger.info("ConfigActivity", "config reset to demo defaults");
                             mMessage.setText("已恢复演示默认配置并保存。");
                             mMessage.setTextColor(getResources().getColor(R.color.ui_success));
                             Toast.makeText(ConfigActivity.this, "已恢复默认配置", Toast.LENGTH_SHORT).show();
