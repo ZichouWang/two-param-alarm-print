@@ -15,6 +15,7 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.leyutek.nibpmonitor.config.ConfigActivity;
 import com.leyutek.nibpmonitor.tool.PackUnpack;
 
 import java.util.Objects;
@@ -44,6 +45,7 @@ public class MainActivity extends Activity {
     private Button mStartBluetoothButton;
     private Button mStartButton;
     private Button mBackButton;
+    private Button mConfigButton;
 
     private TextView mT1ValTextView;
     private TextView mT2ValTextView;
@@ -188,6 +190,7 @@ public class MainActivity extends Activity {
         mStartButton = (Button) findViewById(R.id.btn_start);
         mStartBluetoothButton = (Button) findViewById(R.id.btn_start_bt);
         mBackButton = (Button) findViewById(R.id.btn_back);
+        mConfigButton = (Button) findViewById(R.id.btn_open_config);
         mT1ValTextView = (TextView) findViewById(R.id.text_t1);
         mT2ValTextView = (TextView) findViewById(R.id.text_t2);
         mT1LeadTextView = (TextView) findViewById(R.id.text_temp1_lead);
@@ -220,6 +223,14 @@ public class MainActivity extends Activity {
             public void onClick(View v) {
                 Intent serverIntent = new Intent(MainActivity.this,BluetoothListActivity.class);
                 startActivityForResult(serverIntent, REQUEST_CONNECT_DEVICE_SECURE);
+            }
+        });
+
+        //第2轮：阈值与报警规则配置入口（由 C 提议、经用户授权接入）
+        mConfigButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, ConfigActivity.class));
             }
         });
 

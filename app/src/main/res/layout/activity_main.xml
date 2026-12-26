@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
@@ -56,6 +57,22 @@
         android:layout_marginLeft="60dp"
         android:text="人体生理参数监测系统软件平台"
         android:textSize="25sp" />
+
+    <Button
+        android:id="@+id/btn_open_config"
+        tools:ignore="RelativeOverlap"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_alignParentTop="true"
+        android:layout_centerHorizontal="true"
+        android:background="@drawable/ui_button_primary"
+        android:minHeight="48dp"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
+        android:text="@string/ui_main_threshold_entry"
+        android:textAllCaps="false"
+        android:textColor="@color/ui_on_navy"
+        android:textSize="15sp" />
 
     <LinearLayout
         android:id = "@+id/ll_text_info"
