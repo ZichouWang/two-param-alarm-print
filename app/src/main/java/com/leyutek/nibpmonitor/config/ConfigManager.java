@@ -63,7 +63,8 @@ public final class ConfigManager {
 
     /**
      * Non-null when the most recent initial read had to fall back to defaults
-     * (missing data is normal and is NOT a warning). UI/logging can surface it.
+     * or detected missing/invalid persisted fields. Missing fields are reported
+     * as a load warning and this text is suitable for UI/logging.
      */
     public String getLastLoadWarning() {
         return repository.getLastLoadWarning();
