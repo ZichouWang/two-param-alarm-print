@@ -16,6 +16,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.leyutek.nibpmonitor.config.ConfigActivity;
+import com.leyutek.nibpmonitor.recording.MeasurementRecorder;
+import com.leyutek.nibpmonitor.recording.MeasurementSnapshot;
 import com.leyutek.nibpmonitor.tool.PackUnpack;
 
 import java.util.Objects;
@@ -46,6 +48,7 @@ public class MainActivity extends Activity {
     private Button mStartButton;
     private Button mBackButton;
     private Button mConfigButton;
+    private MeasurementRecorder mMeasurementRecorder;
 
     private TextView mT1ValTextView;
     private TextView mT2ValTextView;
@@ -215,6 +218,23 @@ public class MainActivity extends Activity {
         }
 
         mPackUnpack = new PackUnpack();
+        mMeasurementRecorder = new MeasurementRecorder(getApplicationContext());
+        mMeasurementRecorder.setListener(new MeasurementRecorder.Listener() {
+            @Override
+            public void onMeasurementSaved(long measurementId) {
+                if (!isFinishing()) {
+                    Toast.makeText(MainActivity.this,
+                            "本次测量已保存，可在历史记录中查看", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onMeasurementSaveFailed(String message) {
+                if (!isFinishing()) {
+                    Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
 
         initNIBPCmd(); //初始化启动停止测量血压命令包
         //开启蓝牙按键的监听函数
@@ -277,6 +297,8 @@ public class MainActivity extends Activity {
 
                 //标志位为开始测量
                 if(!mNIBPStartMeas) {
+                    // Start a fresh recording window before the first poll can run.
+                    mMeasurementRecorder.startSession();
                     //发送血压测量命令
                     mChatService.write(mNIBPStartCmd);
                     //这个任务只开启一次
@@ -292,6 +314,8 @@ public class MainActivity extends Activity {
                                 mNIBPDiaPres = mChatService.proParaBoardData.getNIBPDiaPres();
                                 mNIBPMapPres = mChatService.proParaBoardData.getNIBPMapPres();
                                 mNIBPEndSts = mChatService.proParaBoardData.isNIBPEnd();
+                                // Side-channel observation only; live UI below is unchanged.
+                                mMeasurementRecorder.recordCuff(mNIBPCuffPres);
                                 mMonitorHandler.sendEmptyMessage(2);
                             }
                         }, 0, 500, TimeUnit.MILLISECONDS);
@@ -303,6 +327,8 @@ public class MainActivity extends Activity {
                     mNIBPStartMeas = false;
                     //发送血压结束测量命令
                     mChatService.write(mNIBPStopCmd);
+                    // A manually stopped measurement has no completed result to persist.
+                    mMeasurementRecorder.cancelSession();
                 }
             }
         });
@@ -354,6 +380,10 @@ public class MainActivity extends Activity {
                             mNIBPMapPresText.setText(String.valueOf(mNIBPMapPres));
                             mNIBPDiaPresText.setText(String.valueOf(mNIBPDiaPres));
                             mNIBPPRText.setText(String.valueOf(mNIBPPulseRate));
+                            // Persist the completed session before the live state is reset.
+                            mMeasurementRecorder.finishSession(MeasurementSnapshot.capture(
+                                    mTemp1Data, mTemp2Data, mTemp1Lead, mTemp2Lead,
+                                    mNIBPSysPres, mNIBPDiaPres, mNIBPMapPres, mNIBPPulseRate));
                             mChatService.proParaBoardData.setIsNIBPEnd(false);
                             mNIBPStartMeas = false;
                             mNIBPEndSts = false;
@@ -369,12 +399,25 @@ public class MainActivity extends Activity {
         mExecutorService.scheduleAtFixedRate(new Runnable() {
             @Override
             public void run() {
-                if (mMonitorRun) {
-                    mTemp1Data = mChatService.proParaBoardData.getTemp1();
-                    mTemp2Data = mChatService.proParaBoardData.getTemp2();
-                    mTemp1Lead = mChatService.proParaBoardData.getTemp1Lead();
-                    mTemp2Lead = mChatService.proParaBoardData.getTemp2Lead();
-                    mMonitorHandler.sendEmptyMessage(1);
+                // Recording is an independent side channel: temperature samples
+                // must still be captured during a NIBP session even when the
+                // original live-display "start" flag is off.
+                boolean recording = mMeasurementRecorder.isSessionActive();
+                if ((mMonitorRun || recording) && mChatService != null) {
+                    float temp1 = mChatService.proParaBoardData.getTemp1();
+                    float temp2 = mChatService.proParaBoardData.getTemp2();
+                    boolean temp1Lead = mChatService.proParaBoardData.getTemp1Lead();
+                    boolean temp2Lead = mChatService.proParaBoardData.getTemp2Lead();
+                    if (recording) {
+                        mMeasurementRecorder.recordTemperatures(temp1, temp1Lead, temp2, temp2Lead);
+                    }
+                    if (mMonitorRun) {
+                        mTemp1Data = temp1;
+                        mTemp2Data = temp2;
+                        mTemp1Lead = temp1Lead;
+                        mTemp2Lead = temp2Lead;
+                        mMonitorHandler.sendEmptyMessage(1);
+                    }
                 }
             }
         }, 0, 1000, TimeUnit.MILLISECONDS);
