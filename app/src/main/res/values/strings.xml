@@ -107,4 +107,7 @@
     <string name="ui_action_go_settings">去设置</string>
     <string name="ui_config_open_resources">系统权限、目录与日志  ›</string>
     <string name="ui_main_history_entry">历史记录</string>
+    <string name="history_simulated_banner">模拟演示数据 · 不是真实测量 · 不构成医疗建议</string>
+    <string name="history_simulated_badge">模拟数据 · 非真实测量</string>
+    <string name="history_simulated_overview">共 %1$d 条（含模拟） · 报警 %2$d 次</string>
 </resources>

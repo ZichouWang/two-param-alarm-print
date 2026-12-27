@@ -91,11 +91,23 @@ public final class ReportData {
     public HealthStats getStats() { return stats; }
     public HealthAssessment getAssessment() { return assessment; }
     public List<Measurement> getMeasurements() { return measurements; }
+    /** True when any measurement is an explicitly generated SIM-DEMO record. */
+    public boolean isSimulatedData() {
+        for (Measurement measurement : measurements) {
+            if (measurement.isSimulated()) return true;
+        }
+        return false;
+    }
     public List<AlarmRecord> getAlarms() { return alarms; }
     public List<WaveformSummary> getWaveformSummaries() { return waveformSummaries; }
     public WaveformDaySummary getWaveformDaySummary() { return waveformDaySummary; }
     public List<DailyReportSummary> getDailySummaries() { return dailySummaries; }
-    public String getDisclaimer() { return DISCLAIMER; }
+    public String getDisclaimer() {
+        if (isSimulatedData()) {
+            return "本报告为模拟演示数据，不是真实测量，不构成医疗建议";
+        }
+        return DISCLAIMER;
+    }
 
     /**
      * Pagination detail-row count. A multi-day report adds one full-width

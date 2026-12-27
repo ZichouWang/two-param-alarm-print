@@ -48,6 +48,7 @@ public class RangeReportAssemblerTest {
 
         assertTrue(result.isSuccess());
         ReportData report = result.getReport();
+        assertFalse(report.isSimulatedData());
         assertEquals(2, report.getMeasurements().size());
         assertEquals(1L, report.getMeasurements().get(0).getId());
         assertEquals(2L, report.getMeasurements().get(1).getId());
@@ -179,6 +180,22 @@ public class RangeReportAssemblerTest {
         assertEquals(1, report.getDetailRowCount());
         assertEquals(D0, report.getStats().getPeriodEndMillis());
         assertTrue(report.getAssessment().getConclusion().startsWith("当日共记录"));
+    }
+
+    @Test
+    public void simulatedDataMarksReportAndReplacesMedicalDisclaimer() {
+        Measurement mock = measurement(1L, D0 + 3600_000L, Measurement.SIMULATED_PATIENT_ID,
+                37.9f, true, 36.5f, true, 180, 110, 133, 105, true);
+        ReportAssemblyResult result = assembler.assemble(new RangeReportInput(
+                D0, D0, Collections.singletonList(mock),
+                Collections.<AlarmRecord>emptyList(), Collections.<WaveformSummary>emptyList(),
+                ConfigDefaults.create(), GENERATED));
+        assertTrue(result.isSuccess());
+        ReportData report = result.getReport();
+        assertTrue(report.isSimulatedData());
+        assertTrue(report.getDisclaimer().contains("模拟演示数据"));
+        assertTrue(report.getDisclaimer().contains("不构成医疗建议"));
+        assertFalse(report.getDisclaimer().contains("仅供健康管理参考，不作为临床诊断依据"));
     }
 
     @Test

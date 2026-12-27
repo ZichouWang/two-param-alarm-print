@@ -151,6 +151,8 @@ public class HistoryAdapter extends BaseAdapter {
             convertView = inflater.inflate(R.layout.item_history_record, parent, false);
             holder = new RecordHolder();
             holder.time = (TextView) convertView.findViewById(R.id.tv_history_item_time);
+            holder.simulated = (TextView) convertView.findViewById(
+                    R.id.tv_history_item_simulated);
             holder.temp = (TextView) convertView.findViewById(R.id.tv_history_item_temp);
             holder.bp = (TextView) convertView.findViewById(R.id.tv_history_item_bp);
             holder.alarm = (TextView) convertView.findViewById(R.id.tv_history_item_alarm);
@@ -161,6 +163,7 @@ public class HistoryAdapter extends BaseAdapter {
 
         Measurement m = row.measurement;
         holder.time.setText(DateRanges.formatTime(m.getMeasuredAt()));
+        holder.simulated.setVisibility(m.isSimulated() ? View.VISIBLE : View.GONE);
         holder.temp.setText("体温  T1 " + temperature(m.getTemp1(), m.isTemp1Lead())
                 + "  ·  T2 " + temperature(m.getTemp2(), m.isTemp2Lead()));
         if (m.hasNibp()) {
@@ -194,6 +197,7 @@ public class HistoryAdapter extends BaseAdapter {
 
     private static final class RecordHolder {
         TextView time;
+        TextView simulated;
         TextView temp;
         TextView bp;
         TextView alarm;

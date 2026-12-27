@@ -336,25 +336,30 @@ public final class HealthRepository {
     }
 
     /**
-     * Batch variant used by the explicit demo-data action. Either all bundles
-     * (measurement + linked alarms + waveforms) commit or the whole batch rolls
-     * back. Returns the new measurement ids in input order.
+     * Explicit demo-data action used only on an empty history library. The
+     * emptiness check and all inserts share one transaction: true means the
+     * whole batch committed, false means an existing record blocked it. This
+     * prevents repeated taps or a concurrent real measurement from mixing
+     * simulated rows into an existing real history.
      */
-    public void insertSessions(final List<MeasurementBundle> bundles,
-                               Callback<List<Long>> callback) {
-        execute(new Worker<List<Long>>() {
+    public void insertSessionsIfHistoryEmpty(final List<MeasurementBundle> bundles,
+                                             Callback<Boolean> callback) {
+        execute(new Worker<Boolean>() {
             @Override
-            public List<Long> run() {
+            public Boolean run() {
                 SQLiteDatabase db = database.getWritableDatabase();
                 db.beginTransaction();
                 try {
-                    List<Long> ids = new ArrayList<Long>(bundles.size());
+                    if (measurementDao.count(db) != 0L) {
+                        db.setTransactionSuccessful();
+                        return Boolean.FALSE;
+                    }
                     for (MeasurementBundle bundle : bundles) {
-                        ids.add(insertBundle(db, bundle.getMeasurement(),
-                                bundle.getAlarms(), bundle.getWaveforms()));
+                        insertBundle(db, bundle.getMeasurement(),
+                                bundle.getAlarms(), bundle.getWaveforms());
                     }
                     db.setTransactionSuccessful();
-                    return ids;
+                    return Boolean.TRUE;
                 } finally {
                     db.endTransaction();
                 }

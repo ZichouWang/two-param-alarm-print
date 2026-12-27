@@ -41,6 +41,7 @@ public class MockRecordGeneratorTest {
             Measurement m = bundle.getMeasurement();
             assertEquals(0L, m.getId());
             assertEquals(MockRecordGenerator.PATIENT_ID, m.getPatientId());
+            assertTrue(m.isSimulated());
             assertTrue(m.hasNibp());
             assertEquals(NOW, m.getCreatedAt());
             long day = DateRanges.startOfDay(m.getMeasuredAt());

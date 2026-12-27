@@ -96,7 +96,8 @@ public final class ReportPdfRenderer {
                 Canvas canvas = page.getCanvas();
                 drawHeader(canvas, data);
                 drawPageContent(canvas, data, pagePlan, alarmsByMeasurement, detailEntries);
-                drawFooter(canvas, pagePlan.getPageNumber(), plan.getTotalPages());
+                drawFooter(canvas, pagePlan.getPageNumber(), plan.getTotalPages(),
+                        data.isSimulatedData());
                 document.finishPage(page);
             }
             document.writeTo(out);
@@ -167,9 +168,15 @@ public final class ReportPdfRenderer {
 
     private void drawHeader(Canvas canvas, ReportData data) {
         setText(10.3f, true, COLOR_NAVY, Paint.Align.LEFT);
-        canvas.drawText(data.isRangeReport()
-                ? "NIBPMonitor · 多日健康报告" : "NIBPMonitor · 单日健康报告",
-                MARGIN, 32f, textPaint);
+        if (data.isSimulatedData()) {
+            setText(10.3f, true, COLOR_ERROR, Paint.Align.LEFT);
+            canvas.drawText("NIBPMonitor · 模拟演示报告（非真实测量）",
+                    MARGIN, 32f, textPaint);
+        } else {
+            canvas.drawText(data.isRangeReport()
+                    ? "NIBPMonitor · 多日健康报告" : "NIBPMonitor · 单日健康报告",
+                    MARGIN, 32f, textPaint);
+        }
         float right = ReportPagination.PAGE_WIDTH - MARGIN;
         if (data.isRangeReport()) {
             drawFitted(canvas, "报告区间  " + data.getReportRangeLabel(), right, 32f,
@@ -181,10 +188,11 @@ public final class ReportPdfRenderer {
         drawHorizontalLine(canvas, 46f, COLOR_BORDER, 1f);
     }
 
-    private void drawFooter(Canvas canvas, int pageNumber, int totalPages) {
+    private void drawFooter(Canvas canvas, int pageNumber, int totalPages, boolean simulated) {
         drawHorizontalLine(canvas, 804f, COLOR_BORDER, 1f);
-        setText(8f, false, COLOR_SECONDARY, Paint.Align.LEFT);
-        canvas.drawText("NIBPMonitor · 应用私有报告", MARGIN, 821f, textPaint);
+        setText(8f, false, simulated ? COLOR_WARNING : COLOR_SECONDARY, Paint.Align.LEFT);
+        canvas.drawText(simulated ? "NIBPMonitor · 模拟演示数据 · 非真实测量"
+                : "NIBPMonitor · 应用私有报告", MARGIN, 821f, textPaint);
         setText(8.3f, false, COLOR_SECONDARY, Paint.Align.RIGHT);
         canvas.drawText("第 " + pageNumber + " 页 / 共 " + totalPages + " 页",
                 ReportPagination.PAGE_WIDTH - MARGIN, 821f, textPaint);
@@ -210,8 +218,11 @@ public final class ReportPdfRenderer {
     }
 
     private void drawTitleBlock(Canvas canvas, ReportData data, float y) {
+        String title = data.isSimulatedData()
+                ? data.getReportTitle() + "（模拟演示 · 非真实测量）"
+                : data.getReportTitle();
         if (data.isRangeReport()) {
-            drawFitted(canvas, data.getReportTitle(), MARGIN, y + 22f, CONTENT_WIDTH,
+            drawFitted(canvas, title, MARGIN, y + 22f, CONTENT_WIDTH,
                     20f, true, COLOR_NAVY, Paint.Align.LEFT);
             String info = "报告区间：" + data.getReportRangeLabel()
                     + "    患者ID：" + data.getPatientIdLabel()
@@ -222,8 +233,13 @@ public final class ReportPdfRenderer {
                     CONTENT_WIDTH, 8.2f, false, COLOR_PRIMARY, Paint.Align.LEFT);
             return;
         }
-        setText(23f, true, COLOR_NAVY, Paint.Align.LEFT);
-        canvas.drawText("NIBPMonitor 单日健康报告", MARGIN, y + 22f, textPaint);
+        if (data.isSimulatedData()) {
+            drawFitted(canvas, title, MARGIN, y + 22f, CONTENT_WIDTH,
+                    20f, true, COLOR_NAVY, Paint.Align.LEFT);
+        } else {
+            setText(23f, true, COLOR_NAVY, Paint.Align.LEFT);
+            canvas.drawText("NIBPMonitor 单日健康报告", MARGIN, y + 22f, textPaint);
+        }
         String info = "报告日期：" + data.getReportDate()
                 + "    患者ID：" + data.getPatientIdLabel()
                 + "    生成时间：" + DateRanges.formatDateTime(data.getGeneratedAtMillis());
@@ -310,6 +326,12 @@ public final class ReportPdfRenderer {
         HealthAssessment assessment = data.getAssessment();
         drawSectionHeading(canvas, y,
                 data.isRangeReport() ? "三、区间健康评估" : "三、健康评估");
+        if (data.isSimulatedData()) {
+            setText(11f, true, COLOR_WARNING, Paint.Align.LEFT);
+            canvas.drawText("模拟演示数据：不进行健康评估，不提供医疗建议。",
+                    MARGIN, y + 32f, textPaint);
+            return;
+        }
         int color = assessment.getLevel() == HealthAssessment.Level.NORMAL
                 ? COLOR_SUCCESS
                 : (assessment.getLevel() == HealthAssessment.Level.RETEST

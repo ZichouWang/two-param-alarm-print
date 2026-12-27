@@ -42,14 +42,17 @@ public final class ReportCoordinator {
     public static final class PreviewArtifact {
         private final File file;
         private final String logWarning;
+        private final boolean simulated;
 
-        private PreviewArtifact(File file, String logWarning) {
+        private PreviewArtifact(File file, String logWarning, boolean simulated) {
             this.file = file;
             this.logWarning = logWarning;
+            this.simulated = simulated;
         }
 
         public File getFile() { return file; }
         public String getLogWarning() { return logWarning; }
+        public boolean isSimulated() { return simulated; }
     }
 
     public static final class ExportOutcome {
@@ -202,7 +205,8 @@ public final class ReportCoordinator {
                     + (range ? DateRanges.formatRange(startDay, endDay)
                     : DateRanges.formatDay(startDay))
                     + " at " + target.getAbsolutePath());
-            deliverPreviewSuccess(callback, new PreviewArtifact(target, logError));
+            deliverPreviewSuccess(callback,
+                    new PreviewArtifact(target, logError, data.isSimulatedData()));
         } catch (Exception error) {
             if (target != null && target.exists()) target.delete();
             String logError = logErrorAndFlush("pdf generation failed", error);

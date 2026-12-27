@@ -58,6 +58,7 @@ public class TrendActivity extends Activity {
     private TextView stateView;
     private TextView metricsView;
     private TextView assessmentView;
+    private TextView simulationNotice;
     private ScrollView scrollView;
     private View analysisCard;
     private ProgressBar progress;
@@ -125,6 +126,7 @@ public class TrendActivity extends Activity {
         stateView = (TextView) findViewById(R.id.tv_trend_state);
         metricsView = (TextView) findViewById(R.id.tv_trend_analysis_metrics);
         assessmentView = (TextView) findViewById(R.id.tv_trend_analysis_assessment);
+        simulationNotice = (TextView) findViewById(R.id.tv_trend_sim_notice);
         scrollView = (ScrollView) findViewById(R.id.scroll_trend);
         analysisCard = findViewById(R.id.layout_trend_analysis_card);
         progress = (ProgressBar) findViewById(R.id.progress_trend);
@@ -252,6 +254,7 @@ public class TrendActivity extends Activity {
         progress.setVisibility(View.GONE);
         stateView.setVisibility(View.GONE);
         scrollView.setVisibility(View.VISIBLE);
+        simulationNotice.setVisibility(report.isSimulatedData() ? View.VISIBLE : View.GONE);
         if (report.isRangeReport()) {
             chartView.setRangeMeasurements(report.getMeasurements(),
                     report.getDayStartMillis(), report.getEndDayStartMillis());
@@ -281,6 +284,11 @@ public class TrendActivity extends Activity {
                         + "报警次数：" + s.getAbnormalEventCount()
                         + " 次（报警条目）    异常次数：" + s.getAbnormalMeasurementCount()
                         + " 次（有报警的测量条数）");
+        if (report.isSimulatedData()) {
+            assessmentView.setText("模拟演示数据，不进行健康评估，不提供医疗建议。");
+            assessmentView.setTextColor(getResources().getColor(R.color.ui_warning_text));
+            return;
+        }
         assessmentView.setText("评估分档：" + a.getLevel().getLabel() + "\n"
                 + a.getConclusion() + "\n建议：" + a.getAdvice());
         int colorRes;

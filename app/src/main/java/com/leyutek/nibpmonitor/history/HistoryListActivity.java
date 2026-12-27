@@ -53,6 +53,7 @@ public class HistoryListActivity extends Activity {
     private TextView filterLabel;
     private TextView overviewView;
     private TextView stateView;
+    private TextView simulationBanner;
     private ProgressBar progress;
     private Button resetButton;
     private Button trendButton;
@@ -65,6 +66,7 @@ public class HistoryListActivity extends Activity {
     private long filterEndDay = NO_DAY;
     private DayReviewData currentData;
     private int loadGeneration;
+    private int totalRecordCount = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -95,6 +97,7 @@ public class HistoryListActivity extends Activity {
         filterLabel = (TextView) findViewById(R.id.tv_history_filter);
         overviewView = (TextView) findViewById(R.id.tv_history_overview);
         stateView = (TextView) findViewById(R.id.tv_history_state);
+        simulationBanner = (TextView) findViewById(R.id.tv_history_sim_banner);
         progress = (ProgressBar) findViewById(R.id.progress_history);
         resetButton = (Button) findViewById(R.id.btn_history_reset);
         trendButton = (Button) findViewById(R.id.btn_history_trend);
@@ -143,6 +146,7 @@ public class HistoryListActivity extends Activity {
         });
         updateFilterLabel();
         updateActionButtons(false);
+        updateMockButton();
     }
 
     @Override
@@ -159,11 +163,12 @@ public class HistoryListActivity extends Activity {
     }
 
     private void confirmGenerateMockRecords() {
-        if (generatingMock) return;
-        String message = "将向历史记录追加最近 3 个完整日的 "
+        if (generatingMock || totalRecordCount != 0) return;
+        String message = "将向空的历史库写入最近 3 个完整日的 "
                 + MockRecordGenerator.TOTAL_RECORDS + " 条模拟测量（含模拟报警与波形），"
                 + "患者 ID 标记为 " + MockRecordGenerator.PATIENT_ID + "。\n\n"
-                + "这些数据仅用于功能演示，不代表真实测量；生成后会自动切回全部记录。";
+                + "这些数据仅用于功能演示，不代表真实测量，不进行健康评估。"
+                + "此按钮只在历史库没有任何记录时可用；生成后会隐藏，不能重复追加。";
         new AlertDialog.Builder(this)
                 .setTitle("生成模拟记录？")
                 .setMessage(message)
@@ -178,7 +183,7 @@ public class HistoryListActivity extends Activity {
     }
 
     private void generateMockRecords() {
-        if (generatingMock) return;
+        if (generatingMock || totalRecordCount != 0) return;
         generatingMock = true;
         updateMockButton();
         final Context app = getApplicationContext();
@@ -190,21 +195,32 @@ public class HistoryListActivity extends Activity {
                 try {
                     final List<MeasurementBundle> bundles =
                             MockRecordGenerator.generate(nowMillis, configSnapshot);
-                    repository.insertSessions(bundles,
-                            new HealthRepository.Callback<List<Long>>() {
+                    repository.insertSessionsIfHistoryEmpty(bundles,
+                            new HealthRepository.Callback<Boolean>() {
                                 @Override
-                                public void onSuccess(List<Long> ids) {
+                                public void onSuccess(Boolean inserted) {
                                     generatingMock = false;
                                     if (isFinishing()) return;
-                                    logger.info("History", "generated " + ids.size()
-                                            + " simulated records");
-                                    Toast.makeText(HistoryListActivity.this,
-                                            "已生成 " + ids.size() + " 条模拟记录",
-                                            Toast.LENGTH_SHORT).show();
-                                    filterStartDay = NO_DAY;
-                                    filterEndDay = NO_DAY;
-                                    updateFilterLabel();
-                                    updateMockButton();
+                                    if (Boolean.TRUE.equals(inserted)) {
+                                        logger.info("History", "generated "
+                                                + MockRecordGenerator.TOTAL_RECORDS
+                                                + " simulated records");
+                                        Toast.makeText(HistoryListActivity.this,
+                                                "已生成 " + MockRecordGenerator.TOTAL_RECORDS
+                                                        + " 条模拟记录",
+                                                Toast.LENGTH_SHORT).show();
+                                        totalRecordCount = MockRecordGenerator.TOTAL_RECORDS;
+                                        filterStartDay = NO_DAY;
+                                        filterEndDay = NO_DAY;
+                                        updateFilterLabel();
+                                    } else {
+                                        logger.info("History",
+                                                "skipped simulated records: history is not empty");
+                                        Toast.makeText(HistoryListActivity.this,
+                                                "历史库已有记录，已取消生成模拟记录",
+                                                Toast.LENGTH_LONG).show();
+                                        totalRecordCount = -1;
+                                    }
                                     loadData();
                                 }
 
@@ -239,9 +255,11 @@ public class HistoryListActivity extends Activity {
     }
 
     private void updateMockButton() {
-        mockButton.setEnabled(!generatingMock);
+        boolean canGenerate = totalRecordCount == 0;
+        mockButton.setVisibility(canGenerate ? View.VISIBLE : View.GONE);
+        mockButton.setEnabled(canGenerate && !generatingMock);
         mockButton.setText(generatingMock ? "生成中…" : "生成模拟记录");
-        mockButton.setAlpha(generatingMock ? 0.55f : 1f);
+        mockButton.setAlpha(canGenerate && !generatingMock ? 1f : 0.55f);
     }
 
     @Override
@@ -268,6 +286,9 @@ public class HistoryListActivity extends Activity {
     private void loadData() {
         final int generation = ++loadGeneration;
         currentData = null;
+        totalRecordCount = -1;
+        simulationBanner.setVisibility(View.GONE);
+        updateMockButton();
         progress.setVisibility(View.VISIBLE);
         listView.setVisibility(View.GONE);
         stateView.setVisibility(View.VISIBLE);
@@ -303,6 +324,22 @@ public class HistoryListActivity extends Activity {
         } else {
             repository.loadAllReview(callback);
         }
+        repository.countMeasurements(new HealthRepository.Callback<Long>() {
+            @Override
+            public void onSuccess(Long count) {
+                if (generation != loadGeneration || isFinishing()) return;
+                totalRecordCount = count == null ? -1 : (int) Math.min(count, Integer.MAX_VALUE);
+                updateMockButton();
+            }
+
+            @Override
+            public void onError(Throwable error) {
+                if (generation != loadGeneration || isFinishing()) return;
+                totalRecordCount = -1;
+                logger.error("History", "count measurement history failed", error);
+                updateMockButton();
+            }
+        });
     }
 
     private void render(DayReviewData data) {
@@ -310,9 +347,23 @@ public class HistoryListActivity extends Activity {
         adapter.setData(data);
         progress.setVisibility(View.GONE);
         boolean empty = data.getMeasurements().isEmpty();
-        overviewView.setText(empty ? "暂无记录"
-                : "共 " + data.getMeasurements().size() + " 条 · 报警 "
-                + data.getAlarms().size() + " 次");
+        boolean hasSimulated = false;
+        for (Measurement measurement : data.getMeasurements()) {
+            if (measurement.isSimulated()) {
+                hasSimulated = true;
+                break;
+            }
+        }
+        simulationBanner.setVisibility(hasSimulated ? View.VISIBLE : View.GONE);
+        if (empty) {
+            overviewView.setText("暂无记录");
+        } else if (hasSimulated) {
+            overviewView.setText(getString(R.string.history_simulated_overview,
+                    data.getMeasurements().size(), data.getAlarms().size()));
+        } else {
+            overviewView.setText("共 " + data.getMeasurements().size() + " 条 · 报警 "
+                    + data.getAlarms().size() + " 次");
+        }
         if (empty) {
             listView.setVisibility(View.GONE);
             stateView.setVisibility(View.VISIBLE);

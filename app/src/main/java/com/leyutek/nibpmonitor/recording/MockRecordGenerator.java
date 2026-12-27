@@ -18,7 +18,7 @@ import java.util.List;
  * (patientId = SIM-DEMO) records through HealthRepository in one transaction.
  */
 public final class MockRecordGenerator {
-    public static final String PATIENT_ID = "SIM-DEMO";
+    public static final String PATIENT_ID = Measurement.SIMULATED_PATIENT_ID;
     public static final int DAY_COUNT = 3;
     public static final int RECORDS_PER_DAY = 6;
     public static final int TOTAL_RECORDS = DAY_COUNT * RECORDS_PER_DAY;

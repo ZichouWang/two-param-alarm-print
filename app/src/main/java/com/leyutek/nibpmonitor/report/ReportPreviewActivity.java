@@ -59,12 +59,14 @@ public class ReportPreviewActivity extends Activity {
     private int pageCount;
     private int pageIndex;
     private float zoom = 1f;
+    private boolean simulated;
 
     private ScrollView verticalScroll;
     private HorizontalScrollView horizontalScroll;
     private ImageView pageImage;
     private ProgressBar progress;
     private TextView messageView;
+    private TextView dateView;
     private TextView pageView;
     private TextView zoomView;
     private Button prevButton;
@@ -109,9 +111,7 @@ public class ReportPreviewActivity extends Activity {
             endDayStart = swap;
         }
         bindViews();
-        ((TextView) findViewById(R.id.tv_preview_date)).setText(dayStart == endDayStart
-                ? "报告日期：" + DateRanges.formatDay(dayStart)
-                : "报告区间：" + DateRanges.formatRange(dayStart, endDayStart));
+        updateDateLabel();
         bindActions();
         loadPreview();
     }
@@ -122,6 +122,7 @@ public class ReportPreviewActivity extends Activity {
         pageImage = (ImageView) findViewById(R.id.iv_preview_page);
         progress = (ProgressBar) findViewById(R.id.progress_preview);
         messageView = (TextView) findViewById(R.id.tv_preview_message);
+        dateView = (TextView) findViewById(R.id.tv_preview_date);
         pageView = (TextView) findViewById(R.id.tv_preview_page);
         zoomView = (TextView) findViewById(R.id.tv_preview_zoom);
         prevButton = (Button) findViewById(R.id.btn_preview_prev);
@@ -192,6 +193,8 @@ public class ReportPreviewActivity extends Activity {
                             "预览已生成，但日志写入失败：" + artifact.getLogWarning(),
                             Toast.LENGTH_LONG).show();
                 }
+                simulated = artifact.isSimulated();
+                updateDateLabel();
                 showPreview(artifact.getFile());
             }
 
@@ -230,6 +233,14 @@ public class ReportPreviewActivity extends Activity {
             logger.error("ReportPreview", "open generated PDF failed", error);
             showError("打开 PDF 预览失败：" + describe(error));
         }
+    }
+
+    private void updateDateLabel() {
+        String label = dayStart == endDayStart
+                ? "报告日期：" + DateRanges.formatDay(dayStart)
+                : "报告区间：" + DateRanges.formatRange(dayStart, endDayStart);
+        if (simulated) label += "  ·  模拟演示数据（非真实测量）";
+        dateView.setText(label);
     }
 
     private void renderCurrentPage() {
