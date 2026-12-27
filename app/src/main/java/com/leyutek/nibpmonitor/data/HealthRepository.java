@@ -366,6 +366,15 @@ public final class HealthRepository {
         }, callback);
     }
 
+    /** Reads every history row (all days) on the DB thread. */
+    public void loadAllReview(Callback<DayReviewData> callback) {
+        execute(new Worker<DayReviewData>() {
+            @Override public DayReviewData run() {
+                return new DayReviewData(measurementDao.queryAll(), alarmDao.queryAll());
+            }
+        }, callback);
+    }
+
     /** Absence is a successful result with a null measurement, not an error. */
     public void loadRecordDetail(final long measurementId, Callback<RecordDetailData> callback) {
         execute(new Worker<RecordDetailData>() {

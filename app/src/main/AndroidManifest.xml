@@ -42,6 +42,21 @@
             android:label="系统权限与诊断"
             android:screenOrientation="landscape"
             tools:ignore="DiscouragedApi" />
+        <activity
+            android:name="com.leyutek.nibpmonitor.history.HistoryListActivity"
+            android:label="历史记录"
+            android:screenOrientation="landscape"
+            tools:ignore="DiscouragedApi" />
+        <activity
+            android:name="com.leyutek.nibpmonitor.history.RecordDetailActivity"
+            android:label="记录详情"
+            android:screenOrientation="landscape"
+            tools:ignore="DiscouragedApi" />
+        <activity
+            android:name="com.leyutek.nibpmonitor.history.TrendActivity"
+            android:label="日维度趋势"
+            android:screenOrientation="landscape"
+            tools:ignore="DiscouragedApi" />
 
     </application>
 

@@ -58,21 +58,45 @@
         android:text="人体生理参数监测系统软件平台"
         android:textSize="25sp" />
 
-    <Button
-        android:id="@+id/btn_open_config"
-        tools:ignore="RelativeOverlap"
+    <LinearLayout
+        android:id="@+id/ll_main_entry_buttons"
         android:layout_width="wrap_content"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
         android:layout_centerHorizontal="true"
-        android:background="@drawable/ui_button_primary"
-        android:minHeight="48dp"
-        android:paddingLeft="18dp"
-        android:paddingRight="18dp"
-        android:text="@string/ui_main_threshold_entry"
-        android:textAllCaps="false"
-        android:textColor="@color/ui_on_navy"
-        android:textSize="15sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        tools:ignore="RelativeOverlap">
+
+        <Button
+            android:id="@+id/btn_open_config"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="@drawable/ui_button_primary"
+            android:minHeight="48dp"
+            android:minWidth="0dp"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:text="@string/ui_main_threshold_entry"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_on_navy"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btn_open_history"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/ui_button_primary"
+            android:minHeight="48dp"
+            android:minWidth="0dp"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:text="@string/ui_main_history_entry"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_on_navy"
+            android:textSize="15sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:id = "@+id/ll_text_info"
@@ -606,4 +630,3 @@
     </LinearLayout>
 
 </RelativeLayout>
-

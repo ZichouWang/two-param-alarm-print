@@ -30,4 +30,6 @@
     <color name="ui_success_bg">#E5F4EC</color>
     <color name="ui_on_navy">#FFFFFF</color>
     <color name="ui_disabled">#9FB0BC</color>
+    <color name="ui_alert_bg">#FBEAE8</color>
+    <color name="ui_alert_border">#E3B5AE</color>
 </resources>

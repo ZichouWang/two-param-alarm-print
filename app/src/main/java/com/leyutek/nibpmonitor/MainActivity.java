@@ -16,6 +16,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.leyutek.nibpmonitor.config.ConfigActivity;
+import com.leyutek.nibpmonitor.history.HistoryListActivity;
 import com.leyutek.nibpmonitor.recording.MeasurementRecorder;
 import com.leyutek.nibpmonitor.recording.MeasurementSnapshot;
 import com.leyutek.nibpmonitor.tool.PackUnpack;
@@ -48,6 +49,7 @@ public class MainActivity extends Activity {
     private Button mStartButton;
     private Button mBackButton;
     private Button mConfigButton;
+    private Button mHistoryButton;
     private MeasurementRecorder mMeasurementRecorder;
 
     private TextView mT1ValTextView;
@@ -194,6 +196,7 @@ public class MainActivity extends Activity {
         mStartBluetoothButton = (Button) findViewById(R.id.btn_start_bt);
         mBackButton = (Button) findViewById(R.id.btn_back);
         mConfigButton = (Button) findViewById(R.id.btn_open_config);
+        mHistoryButton = (Button) findViewById(R.id.btn_open_history);
         mT1ValTextView = (TextView) findViewById(R.id.text_t1);
         mT2ValTextView = (TextView) findViewById(R.id.text_t2);
         mT1LeadTextView = (TextView) findViewById(R.id.text_temp1_lead);
@@ -251,6 +254,14 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, ConfigActivity.class));
+            }
+        });
+
+        //数据存储与回顾模块入口：放在阈值设置按钮旁，沿用同一主按钮样式
+        mHistoryButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, HistoryListActivity.class));
             }
         });
 
