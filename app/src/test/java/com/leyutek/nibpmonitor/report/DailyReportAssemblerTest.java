@@ -99,10 +99,6 @@ public class DailyReportAssemblerTest {
         assertEquals(1, stats.getTemperatureAbnormalCount());
         assertEquals(0, stats.getPulseAbnormalCount());
 
-        assertEquals(HealthAssessment.Level.RETEST, report.getAssessment().getLevel());
-        assertTrue(report.getAssessment().getAdvice().length() > 0);
-        assertTrue(report.getAssessment().getConclusion().contains("3 级"));
-
         WaveformDaySummary waves = report.getWaveformDaySummary();
         assertEquals(12, waves.getCuffCount());
         assertEquals(5, waves.getTemp1Count());
@@ -126,7 +122,6 @@ public class DailyReportAssemblerTest {
         assertEquals(1, result.getReport().getMeasurements().size());
         assertEquals(1L, result.getReport().getMeasurements().get(0).getId());
         assertEquals("未登记", result.getReport().getPatientIdLabel());
-        assertEquals(HealthAssessment.Level.NORMAL, result.getReport().getAssessment().getLevel());
     }
 
     @Test
@@ -145,8 +140,7 @@ public class DailyReportAssemblerTest {
                 return injected;
             }
         };
-        DailyReportAssembler injectedAssembler =
-                new DailyReportAssembler(fakeProvider, new HealthEvaluator());
+        DailyReportAssembler injectedAssembler = new DailyReportAssembler(fakeProvider);
         Measurement only = measurement(1L, DAY + 3600_000L, null,
                 0f, false, 0f, false, 0, 0, 0, 0, false);
         ReportAssemblyResult result = injectedAssembler.assemble(new DailyReportInput(DAY,
@@ -157,8 +151,6 @@ public class DailyReportAssemblerTest {
         assertTrue(result.isSuccess());
         assertSame(injected, result.getReport().getStats());
         assertEquals(222.0, result.getReport().getStats().getAverageSystolic(), 0.0001);
-        // The evaluator consumes the injected abnormal count (>= threshold) => RETEST.
-        assertEquals(HealthAssessment.Level.RETEST, result.getReport().getAssessment().getLevel());
     }
 
     @Test
@@ -173,7 +165,7 @@ public class DailyReportAssemblerTest {
                         .measurementCount(measurements.size()).build();
             }
         };
-        ReportAssemblyResult result = new DailyReportAssembler(wrongDay, new HealthEvaluator())
+        ReportAssemblyResult result = new DailyReportAssembler(wrongDay)
                 .assemble(new DailyReportInput(DAY, Collections.singletonList(only),
                         Collections.<AlarmRecord>emptyList(),
                         Collections.<WaveformSummary>emptyList(), ConfigDefaults.create(), GENERATED));
@@ -188,7 +180,7 @@ public class DailyReportAssemblerTest {
             }
         };
         ReportAssemblyResult countResult =
-                new DailyReportAssembler(wrongCount, new HealthEvaluator()).assemble(
+                new DailyReportAssembler(wrongCount).assemble(
                         new DailyReportInput(DAY, Collections.singletonList(only),
                                 Collections.<AlarmRecord>emptyList(),
                                 Collections.<WaveformSummary>emptyList(),

@@ -42,17 +42,14 @@ public final class ReportCoordinator {
     public static final class PreviewArtifact {
         private final File file;
         private final String logWarning;
-        private final boolean simulated;
 
-        private PreviewArtifact(File file, String logWarning, boolean simulated) {
+        private PreviewArtifact(File file, String logWarning) {
             this.file = file;
             this.logWarning = logWarning;
-            this.simulated = simulated;
         }
 
         public File getFile() { return file; }
         public String getLogWarning() { return logWarning; }
-        public boolean isSimulated() { return simulated; }
     }
 
     public static final class ExportOutcome {
@@ -72,8 +69,7 @@ public final class ReportCoordinator {
     private final ConfigManager configManager;
     private final AppDirs dirs;
     private final AppLogger logger;
-    private final DailyReportAssembler dailyAssembler;
-    private final RangeReportAssembler rangeAssembler;
+    private final DailyReportAssembler assembler;
     private final ExecutorService worker;
     private final Handler mainHandler;
 
@@ -84,10 +80,7 @@ public final class ReportCoordinator {
         this.configManager = ConfigManager.getInstance(app);
         this.dirs = AppDirs.from(app);
         this.logger = AppLogger.getInstance(app);
-        HealthStatsProvider statsProvider = new MockHealthStatsProvider();
-        HealthEvaluator evaluator = new HealthEvaluator();
-        this.dailyAssembler = new DailyReportAssembler(statsProvider, evaluator);
-        this.rangeAssembler = new RangeReportAssembler(statsProvider, evaluator);
+        this.assembler = new DailyReportAssembler(new MockHealthStatsProvider());
         this.worker = Executors.newSingleThreadExecutor(new ThreadFactory() {
             @Override
             public Thread newThread(Runnable runnable) {
@@ -111,30 +104,15 @@ public final class ReportCoordinator {
 
     /** Loads the selected day, assembles the report and generates a preview PDF. */
     public void generatePreview(final long dayStartMillis, final PreviewCallback callback) {
-        generatePreview(dayStartMillis, dayStartMillis, callback);
-    }
-
-    /** Loads an inclusive day range and generates one single-day or multi-day PDF. */
-    public void generatePreview(final long startDayInclusive, final long endDayInclusive,
-                                final PreviewCallback callback) {
         if (callback == null) throw new IllegalArgumentException("callback == null");
-        long start = DateRanges.startOfDay(startDayInclusive);
-        long end = DateRanges.startOfDay(endDayInclusive);
-        if (end < start) {
-            long swap = start;
-            start = end;
-            end = swap;
-        }
-        final long startDay = start;
-        final long endDay = end;
-        repository.loadRangeReportRawData(startDay, endDay,
-                new HealthRepository.Callback<ReportRawData>() {
+        final long day = DateRanges.startOfDay(dayStartMillis);
+        repository.loadReportRawData(day, new HealthRepository.Callback<ReportRawData>() {
             @Override
             public void onSuccess(final ReportRawData raw) {
                 worker.execute(new Runnable() {
                     @Override
                     public void run() {
-                        buildPreview(raw, startDay, endDay, callback);
+                        buildPreview(raw, day, callback);
                     }
                 });
             }
@@ -153,29 +131,18 @@ public final class ReportCoordinator {
         });
     }
 
-    private void buildPreview(ReportRawData raw, long startDay, long endDay,
-                              PreviewCallback callback) {
+    private void buildPreview(ReportRawData raw, long day, PreviewCallback callback) {
         File target = null;
-        boolean range = startDay != endDay;
         try {
             AppConfig configSnapshot = configManager.getConfig();
-            ReportAssemblyResult result;
-            if (range) {
-                result = rangeAssembler.assemble(new RangeReportInput(startDay, endDay,
-                        raw.getMeasurements(), raw.getAlarms(), raw.getWaveformSummaries(),
-                        configSnapshot, System.currentTimeMillis()));
-            } else {
-                result = dailyAssembler.assemble(new DailyReportInput(startDay,
-                        raw.getMeasurements(), raw.getAlarms(), raw.getWaveformSummaries(),
-                        configSnapshot, System.currentTimeMillis()));
-            }
+            DailyReportInput input = new DailyReportInput(day,
+                    raw.getMeasurements(), raw.getAlarms(), raw.getWaveformSummaries(),
+                    configSnapshot, System.currentTimeMillis());
+            ReportAssemblyResult result = assembler.assemble(input);
             if (result.getStatus() == ReportAssemblyResult.Status.NO_DATA) {
-                String logError = logWarnAndFlush(range
-                        ? "no measurements for the selected date range"
-                        : "no measurements for the selected day");
+                String logError = logWarnAndFlush("no measurements for the selected day");
                 deliverPreviewError(callback, withLogNote(
-                        range ? "所选日期范围内没有测量记录，无法生成报告。"
-                                : "所选日期没有测量记录，无法生成日报。", logError));
+                        "所选日期没有测量记录，无法生成日报。", logError));
                 return;
             }
             if (!result.isSuccess()) {
@@ -199,14 +166,11 @@ public final class ReportCoordinator {
             long now = System.currentTimeMillis();
             ReportFileStore.deleteOldPreviews(dirs.getReportsDir(), PREVIEW_MAX_AGE_MS, now);
             target = ReportFileStore.nextAvailableFile(dirs.getReportsDir(),
-                    ReportFileNames.previewBase(startDay, now));
+                    ReportFileNames.previewBase(day, now));
             ReportPdfGenerator.write(data, target);
             String logError = logInfoAndFlush("preview report generated for "
-                    + (range ? DateRanges.formatRange(startDay, endDay)
-                    : DateRanges.formatDay(startDay))
-                    + " at " + target.getAbsolutePath());
-            deliverPreviewSuccess(callback,
-                    new PreviewArtifact(target, logError, data.isSimulatedData()));
+                    + DateRanges.formatDay(day) + " at " + target.getAbsolutePath());
+            deliverPreviewSuccess(callback, new PreviewArtifact(target, logError));
         } catch (Exception error) {
             if (target != null && target.exists()) target.delete();
             String logError = logErrorAndFlush("pdf generation failed", error);
@@ -221,12 +185,6 @@ public final class ReportCoordinator {
      */
     public void exportPreview(final File previewFile, final long dayStartMillis,
                               final ExportCallback callback) {
-        exportPreview(previewFile, dayStartMillis, dayStartMillis, callback);
-    }
-
-    /** Copies the preview to a unique single-day or range final report filename. */
-    public void exportPreview(final File previewFile, final long startDayInclusive,
-                              final long endDayInclusive, final ExportCallback callback) {
         if (callback == null) throw new IllegalArgumentException("callback == null");
         worker.execute(new Runnable() {
             @Override
@@ -244,19 +202,10 @@ public final class ReportCoordinator {
                         return;
                     }
                     long now = System.currentTimeMillis();
-                    long start = DateRanges.startOfDay(startDayInclusive);
-                    long end = DateRanges.startOfDay(endDayInclusive);
-                    if (end < start) {
-                        long swap = start;
-                        start = end;
-                        end = swap;
-                    }
-                    String base = ReportFileNames.finalRangeBase(start, end, now);
+                    String base = ReportFileNames.finalBase(dayStartMillis, now);
                     target = ReportFileStore.copyToUnique(previewFile, dirs.getReportsDir(), base);
                     String logError = logInfoAndFlush(
-                            (start == end ? "single-day report exported to "
-                                    : "multi-day report exported to ")
-                                    + target.getAbsolutePath());
+                            "single-day report exported to " + target.getAbsolutePath());
                     deliverExportSuccess(callback, new ExportOutcome(target, logError));
                 } catch (Exception error) {
                     String logError = logErrorAndFlush("report export failed", error);

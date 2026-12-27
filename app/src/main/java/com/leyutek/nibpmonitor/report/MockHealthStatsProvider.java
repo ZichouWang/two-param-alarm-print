@@ -5,8 +5,6 @@ import com.leyutek.nibpmonitor.data.AlarmRecord;
 import com.leyutek.nibpmonitor.data.Measurement;
 
 import java.util.List;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * DEMO statistics provider used in parallel with the not-yet-delivered
@@ -19,16 +17,6 @@ public final class MockHealthStatsProvider implements HealthStatsProvider {
     @Override
     public HealthStats getStats(long dayStartMillis, List<Measurement> measurements,
                                 List<AlarmRecord> alarms, AppConfig configSnapshot) {
-        return getStats(dayStartMillis, dayStartMillis, measurements, alarms, configSnapshot);
-    }
-
-    @Override
-    public HealthStats getStats(long startDayMillis, long endDayMillis,
-                                List<Measurement> measurements,
-                                List<AlarmRecord> alarms, AppConfig configSnapshot) {
-        if (endDayMillis < startDayMillis) {
-            throw new IllegalArgumentException("endDayMillis < startDayMillis");
-        }
         if (measurements == null) throw new IllegalArgumentException("measurements == null");
         if (alarms == null) throw new IllegalArgumentException("alarms == null");
         if (configSnapshot == null) throw new IllegalArgumentException("configSnapshot == null");
@@ -79,9 +67,7 @@ public final class MockHealthStatsProvider implements HealthStatsProvider {
         int sys1 = 0, sys2 = 0, sys3 = 0;
         int dia1 = 0, dia2 = 0, dia3 = 0;
         int bpAbnormal = 0, tempAbnormal = 0, pulseAbnormal = 0;
-        Set<Long> abnormalMeasurements = new HashSet<Long>();
         for (AlarmRecord alarm : alarms) {
-            abnormalMeasurements.add(alarm.getMeasurementId());
             String type = alarm.getAlarmType();
             if (AlarmRecord.TYPE_TEMP_HIGH.equals(type) || AlarmRecord.TYPE_TEMP_LOW.equals(type)) {
                 tempAbnormal++;
@@ -103,12 +89,10 @@ public final class MockHealthStatsProvider implements HealthStatsProvider {
             }
         }
 
-        HealthStats.Builder b = HealthStats.builder(startDayMillis)
-                .periodEndMillis(endDayMillis)
+        HealthStats.Builder b = HealthStats.builder(dayStartMillis)
                 .measurementCount(measurements.size())
                 .validBloodPressureCount(validBp)
                 .abnormalEventCount(alarms.size())
-                .abnormalMeasurementCount(abnormalMeasurements.size())
                 .systolicGrade1Count(sys1).systolicGrade2Count(sys2).systolicGrade3Count(sys3)
                 .diastolicGrade1Count(dia1).diastolicGrade2Count(dia2).diastolicGrade3Count(dia3)
                 .bloodPressureAbnormalCount(bpAbnormal)

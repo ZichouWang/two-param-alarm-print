@@ -27,6 +27,8 @@ import java.util.Locale;
  * plot seeks, while the Activity's SeekBar remains the accessible control.
  */
 public class WaveformReplayView extends View {
+    private final RectF fullBounds = new RectF();
+    private final RectF plotBounds = new RectF();
     public static final int MODE_CUFF = 0;
     public static final int MODE_TEMPERATURE = 1;
 
@@ -161,13 +163,13 @@ public class WaveformReplayView extends View {
         int width = getWidth();
         int height = getHeight();
         if (width <= 0 || height <= 0) return;
-        RectF full = new RectF(0f, 0f, width, height);
+        fullBounds.set(0f, 0f, width, height);
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(COLOR_BACKGROUND);
-        canvas.drawRoundRect(full, dp(8f), dp(8f), fillPaint);
+        canvas.drawRoundRect(fullBounds, dp(8f), dp(8f), fillPaint);
         strokePaint.setStrokeWidth(dp(1f));
         strokePaint.setColor(COLOR_BORDER);
-        canvas.drawRoundRect(full, dp(8f), dp(8f), strokePaint);
+        canvas.drawRoundRect(fullBounds, dp(8f), dp(8f), strokePaint);
 
         if (!hasDataForMode(mode)) {
             textPaint.setTextSize(sp(14f));
@@ -178,7 +180,8 @@ public class WaveformReplayView extends View {
             return;
         }
 
-        RectF plot = new RectF(dp(42f), dp(24f), width - dp(10f), height - dp(20f));
+        RectF plot = plotBounds;
+        plot.set(dp(42f), dp(24f), width - dp(10f), height - dp(20f));
         if (plot.width() <= 0f || plot.height() <= 0f) return;
         drawGrid(canvas, plot);
 

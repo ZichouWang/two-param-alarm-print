@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/ui_background"
@@ -23,7 +24,7 @@
             android:minHeight="0dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:text="‹  返回"
+            android:text="@string/common_back"
             android:textAllCaps="false"
             android:textColor="@color/ui_on_navy"
             android:textSize="16sp" />
@@ -33,15 +34,30 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="记录详情"
+            android:text="@string/detail_title"
             android:textColor="@color/ui_on_navy"
             android:textSize="24sp"
             android:textStyle="bold" />
 
+        <Button
+            android:id="@+id/btn_detail_report"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="14dp"
+            android:background="@drawable/ui_button_primary"
+            android:minHeight="40dp"
+            android:minWidth="0dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="@string/detail_daily_report"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_on_navy"
+            android:textSize="14sp" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="全部字段 · 关联报警 · 波形回放"
+            android:text="@string/detail_subtitle"
             android:textColor="@color/ui_success_bg"
             android:textSize="14sp" />
     </LinearLayout>
@@ -78,7 +94,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="测量记录"
+                        android:text="@string/detail_section_record"
                         android:textColor="@color/ui_text_primary"
                         android:textSize="19sp"
                         android:textStyle="bold" />
@@ -119,7 +135,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="波形回放"
+                            android:text="@string/detail_waveform_title"
                             android:textColor="@color/ui_text_primary"
                             android:textSize="19sp"
                             android:textStyle="bold" />
@@ -128,7 +144,7 @@
                             android:id="@+id/tv_waveform_samples"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="正在读取…"
+                            android:text="@string/detail_waveform_loading"
                             android:textColor="@color/ui_text_secondary"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -147,10 +163,11 @@
                             android:background="@drawable/ui_button_primary"
                             android:minHeight="44dp"
                             android:minWidth="0dp"
-                            android:text="袖带压 CUFF"
+                            android:text="@string/detail_channel_cuff"
                             android:textAllCaps="false"
                             android:textColor="@color/ui_on_navy"
-                            android:textSize="14sp" />
+                            android:textSize="14sp"
+                            tools:ignore="ButtonStyle" />
 
                         <Button
                             android:id="@+id/btn_channel_temp"
@@ -161,10 +178,11 @@
                             android:background="@drawable/ui_button_secondary"
                             android:minHeight="44dp"
                             android:minWidth="0dp"
-                            android:text="双通道体温 TEMP1 / TEMP2"
+                            android:text="@string/detail_channel_temp"
                             android:textAllCaps="false"
                             android:textColor="@color/ui_primary"
-                            android:textSize="14sp" />
+                            android:textSize="14sp"
+                            tools:ignore="ButtonStyle" />
                     </LinearLayout>
 
                     <com.leyutek.nibpmonitor.history.WaveformReplayView
@@ -172,7 +190,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="176dp"
                         android:layout_marginTop="8dp"
-                        android:contentDescription="可拖动进度的袖带压和双通道体温波形" />
+                        android:contentDescription="@string/detail_waveform_content_desc" />
 
                     <SeekBar
                         android:id="@+id/seek_waveform"
@@ -195,7 +213,7 @@
                             android:background="@drawable/ui_button_primary"
                             android:minHeight="46dp"
                             android:minWidth="0dp"
-                            android:text="播放"
+                            android:text="@string/detail_play"
                             android:textAllCaps="false"
                             android:textColor="@color/ui_on_navy"
                             android:textSize="15sp" />
@@ -207,7 +225,7 @@
                             android:layout_marginStart="12dp"
                             android:layout_weight="1"
                             android:fontFamily="monospace"
-                            android:text="00:00 / 00:00"
+                            android:text="@string/detail_time_initial"
                             android:textColor="@color/ui_text_primary"
                             android:textSize="15sp" />
 
@@ -220,7 +238,7 @@
                             android:minWidth="0dp"
                             android:paddingStart="14dp"
                             android:paddingEnd="14dp"
-                            android:text="倍速 1x"
+                            android:text="@string/detail_speed_initial"
                             android:textAllCaps="false"
                             android:textColor="@color/ui_primary"
                             android:textSize="14sp" />
@@ -245,7 +263,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="关联报警"
+                            android:text="@string/detail_alarms_title"
                             android:textColor="@color/ui_text_primary"
                             android:textSize="19sp"
                             android:textStyle="bold" />
@@ -282,7 +300,7 @@
             android:layout_margin="28dp"
             android:gravity="center"
             android:lineSpacingExtra="4dp"
-            android:text="正在加载…"
+            android:text="@string/common_loading"
             android:textColor="@color/ui_text_secondary"
             android:textSize="16sp" />
     </FrameLayout>
