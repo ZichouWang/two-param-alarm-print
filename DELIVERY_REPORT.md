@@ -1,5 +1,7 @@
 # 交付报告：数据存储与回顾模块 / 报告打印模块
 
+> 注：后续已完成“交互整合与区间增强”。主界面独立报告入口已移除，历史页改为起止日期区间筛选，趋势与报告已区间化；当前有效说明以 [RANGE_ENHANCEMENT_REPORT.md](RANGE_ENHANCEMENT_REPORT.md) 为准，以下保留上一轮基础模块的实现与 DDL/字段参考。
+
 日期：2026-12-27
 
 工程：`com.leyutek.nibpmonitor`
