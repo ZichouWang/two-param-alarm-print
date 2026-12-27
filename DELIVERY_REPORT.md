@@ -13,7 +13,7 @@
 | `.\gradlew.bat assembleDebug` | **通过**，APK 位于 `app/build/outputs/apk/debug/app-debug.apk` |
 | `.\gradlew.bat testDebugUnitTest` | **通过，96 个测试，0 失败 / 0 错误 / 0 跳过** |
 | `.\gradlew.bat connectedDebugAndroidTest` | **通过，12 个测试**，运行于 `Pixel_6_API_36(AVD)` / Android 16；包含 4 个 DAO CRUD 测试、1 个真实 PdfDocument→PdfRenderer 冒烟测试及原工程测试 |
-| 模拟器手工验收 | 用仅存在于模拟器中的临时种子库（35 条测量、57 条报警、1606 个波形点；未入库）验证主界面入口、倒序分组历史、详情字段、回放/暂停/拖动/倍速、日趋势、4 页报告预览、翻页、缩放、导出、系统打印预览、无数据分支 |
+| 模拟器手工验收 | 用仅存在于模拟器中的临时种子库（35 条测量、57 条报警、1606 个波形点；未入库）验证主界面入口、倒序分组历史、详情字段、回放/暂停/拖动/倍速、日趋势、4 页报告预览、翻页、缩放、导出、系统打印预览、无数据分支；并验证日历网格选日、日期回传及 6 周月份完整显示 |
 | `.\gradlew.bat lintDebug` | 未完成：Gradle 下载 lint 所需的 `kotlin-compiler-31.4.2.jar` 时 `dl.google.com` 连接被重置。**不是代码 lint 报错**，不影响 assembleDebug/单测/仪器测试 |
 
 手工验收额外证据：
@@ -25,6 +25,7 @@
   - 空日期：`W/Report: no measurements for the selected day`
 - 空日期时界面显示“所选日期没有测量记录，无法生成日报。”，导出/打印按钮禁用，`files/reports` 不新增 PDF。
 - 4 页 PDF 用系统打印服务打开后，打印预览显示 4 页缩略图（页眉、重复表头、页码、末页免责声明均在）。
+- 日期选择器为日历网格：在日历点选 12 月 26 日后确认，报告预览显示“报告日期：2026-12-26”；切换到需 6 行日期的 2027 年 10 月，最后一行与“取消/确定”按钮完整可见、不遮挡。
 - 未连接真实蓝牙采集设备，也未向实体打印机出纸；见第 7 节。
 
 ## 2. 新增 / 修改文件与类职责
@@ -97,6 +98,7 @@
 |---|---|
 | `util/DateRanges.java` | API 24 可用的 Calendar/SimpleDateFormat 日期工具：本地日起止、加减日、DatePicker 转换、格式化 |
 | `util/AlarmLabels.java` | 报警类型、分级、摘要的中文展示名（不参与临床判定） |
+| `util/CalendarDatePicker.java` | 统一日历网格日期选择弹窗（`datePickerMode="calendar"`、无滚轮区），供日报、历史筛选、趋势复用；点“确定”回传所选日期 |
 
 ### 2.6 修改的现有文件
 
@@ -118,6 +120,7 @@
 | `res/layout/activity_record_detail.xml` | 详情、波形回放、关联报警 |
 | `res/layout/activity_trend.xml` | 趋势页 |
 | `res/layout/activity_report_preview.xml` | 报告预览与工具栏 |
+| `res/layout/dialog_calendar_date_picker.xml` | 日历网格日期选择弹窗：标题、DatePicker 日历、取消/确定按钮 |
 | `res/drawable/ui_tag_alert.xml` | 有报警标签背景 |
 | `res/drawable/ui_tag_ok.xml` | 无报警标签背景 |
 
@@ -242,10 +245,10 @@ cd /d "D:\andorid projects\AS work\two-param-alarm-print-resubmit-r2-config-ui"
 ### 5.2 真机/模拟器功能路径
 
 1. **采集落库**：连接蓝牙设备 → 主界面“启动”→ 点击 NIBP“启动”开始测量 → 完成并获得结果。应弹出“本次测量已保存，可在历史记录中查看”；测量期间每 500ms 的袖带压与 1s 的体温（导联有效时）进入 `waveform`，完成时以事务写 `measurement` + `alarm` + `waveform`。手动停止测量会取消本次未完成会话，不写半条记录。
-2. **历史列表**：主界面“历史记录”→ 倒序、按日期分组（例：`2026-12-27 周日 · 30 条记录`）→ 每行显示时间、T1/T2、血压/MAP/脉率、报警状态 → “按日期筛选”选择日期、“全部记录”恢复；“日趋势”“查看日报”。
+2. **历史列表**：主界面“历史记录”→ 倒序、按日期分组（例：`2026-12-27 周日 · 30 条记录`）→ 每行显示时间、T1/T2、血压/MAP/脉率、报警状态 → “按日期筛选”在日历网格点选日期、“全部记录”恢复；“日趋势”“查看日报”。
 3. **详情与回放**：点任意测量卡片 → 查看全部测量字段和关联报警 → 滚动到“波形回放” → 在“袖带压 CUFF”/“双通道体温 TEMP1/TEMP2”间切换 → 播放/暂停、SeekBar 拖动、直接在曲线上横向拖动或点击定位、倍速在 1x→1.5x→2x 间循环。
-4. **日趋势**：历史页“日趋势”或趋势页“选择日期/前一天/后一天”→ 有数据显示三泳道折线，无测量显示空态；“查看当日日报”直接进入该日报告。
-5. **报告主流程**：主界面“日报 / 报告”→ 选择日期（或历史页“查看日报”、趋势页“查看当日日报”、详情页“本日日报”）→ 后台组装并生成预览 PDF → PdfRenderer 预览 → “上一页/下一页”、减号/加号缩放 → “导出 PDF”。
+4. **日趋势**：历史页“日趋势”或趋势页“选择日期/前一天/后一天”——“选择日期”使用日历网格，点日期后“确定”→ 有数据显示三泳道折线，无测量显示空态；“查看当日日报”直接进入该日报告。
+5. **报告主流程**：主界面“日报 / 报告”→ 在日历网格点选日期并“确定”（或历史页“查看日报”、趋势页“查看当日日报”、详情页“本日日报”）→ 后台组装并生成预览 PDF → PdfRenderer 预览 → “上一页/下一页”、减号/加号缩放 → “导出 PDF”。
 6. **导出**：点“导出 PDF”弹出成功对话框，给出应用私有绝对路径；文件写入 `files/reports/report_yyyy-MM-dd_HHmmss.pdf`，同秒重复导出自动使用 `_2`、`_3` 后缀，不覆盖已有文件。日志记录 `single-day report exported to <绝对路径>`。
 7. **打印**：预览页“打印”→ 系统打印服务打开，页面缩略图 4 页（本验收种子数据下），纸张为 ISO A4；选择打印机后可继续系统打印流程。打印失败会显示对话框并可退回“先导出 PDF”。
 8. **无数据分支**：在没有任何测量的日期走报告入口 → 界面明确显示“所选日期没有测量记录，无法生成日报。”，操作按钮禁用，`files/reports` 不新增文件，`logs/app.log` 记录 `W/Report: no measurements for the selected day`，没有假报告或静默成功。
@@ -272,6 +275,7 @@ cd /d "D:\andorid projects\AS work\two-param-alarm-print-resubmit-r2-config-ui"
 | 波形回放自定义 View + 播放/暂停/拖动/倍速 + 双通道体温/CUFF | ✅ | 模拟器验证回放、倍速 2x、曲线横向拖动，双通道图与 CUFF 图可切换；纵向滚动不被图表劫持 |
 | 日维度趋势自定义 View + 选日期 + 空态 | ✅ | 模拟器 30 条数据渲染三泳道；空态/数据切换代码路径 |
 | 主界面历史入口、列表/趋势日报入口 | ✅ | 主界面三按钮不重叠（模拟器截图）；历史/趋势/详情均有报告入口 |
+| 日期选择为日历网格、方便点选 | ✅ | `CalendarDatePicker` 统一用于日报/历史筛选/趋势；模拟器确认无滚轮区、日期可点选并回传，6 周月份完整显示 |
 | HealthStatsProvider 接口 + Mock + 不可变模型 | ✅ | 第 4 节；Mock/评估/组装 JVM 测试 |
 | ReportData / DailyReportAssembler 输入日期、汇总 DB 原始数据+统计+配置+评估 | ✅ | `ReportCoordinator` 读取 `loadReportRawData`，`DailyReportAssembler` 纯 Java 组装；配置仅在生成时经 `ConfigManager.getConfig()` 取快照 |
 | 无数据明确失败、不生成假报告 | ✅ | JVM NO_DATA 用例 + 模拟器空日期验证：提示、按钮禁用、无新 PDF、warn 日志 |
@@ -311,7 +315,9 @@ cd /d "D:\andorid projects\AS work\two-param-alarm-print-resubmit-r2-config-ui"
 3. `edd5a12` 实现历史记录、记录详情波形回放与日趋势界面
 4. `e86a72e` 实现统计契约、健康评估、PDF 分页导出与报告预览打印
 5. `e5d8493` 依据模拟器验收完善回放交互、趋势图与报告预览
-6. 本次文档提交：补充交付报告与 README 验证说明
+6. `b844b1f` 补充交付验收报告与 README 验证说明
+7. `61b4501` 将日报、历史筛选与趋势日期选择改为日历网格
+8. 本次文档更新：同步日历选择器的文件清单、验收路径和验证证据
 
 ## 9. push 前还需要你提供
 

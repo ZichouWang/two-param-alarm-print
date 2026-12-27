@@ -65,6 +65,7 @@ NIBPMonitor/
 * **回顾 UI**：`HistoryListActivity`（倒序按日分组、日期筛选、空态）、`RecordDetailActivity`（全部字段、关联报警、自定义波形回放：播放/暂停/拖动/倍速/CUFF 与双通道体温）、`TrendActivity`（选日期、三泳道折线趋势）。
 * **报告**：`HealthStatsProvider` + `MockHealthStatsProvider`、`HealthEvaluator`、`DailyReportAssembler`、`PdfDocument` 分页 PDF（`ReportPdfRenderer` / `ReportPagination`）、`PdfRenderer` 在线预览（翻页/缩放/导出/系统打印）、`AppDirs.getReportsDir()` 唯一文件导出及显式失败/日志。
 * **入口**：主界面“历史记录”“日报 / 报告”；历史列表/趋势/详情均可达日报。
+* **日期选择**：日报、历史筛选、趋势统一使用 `CalendarDatePicker` 日历网格弹窗，点选日期后确认（不再使用滚轮/Spinner 形式）。
 
 验证命令：
 
