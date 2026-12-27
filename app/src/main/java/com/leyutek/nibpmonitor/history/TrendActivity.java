@@ -14,9 +14,9 @@ import com.leyutek.nibpmonitor.data.HealthRepository;
 import com.leyutek.nibpmonitor.data.Measurement;
 import com.leyutek.nibpmonitor.resource.AppLogger;
 import com.leyutek.nibpmonitor.report.ReportLauncher;
+import com.leyutek.nibpmonitor.util.CalendarDatePicker;
 import com.leyutek.nibpmonitor.util.DateRanges;
 
-import java.util.Calendar;
 import java.util.List;
 
 /** Single-day trend screen; chart drawing is entirely in TrendChartView. */
@@ -134,9 +134,7 @@ public class TrendActivity extends Activity {
     }
 
     private void showDatePicker() {
-        Calendar initial = Calendar.getInstance();
-        initial.setTimeInMillis(dayStart);
-        DatePickerDialog dialog = new DatePickerDialog(this,
+        CalendarDatePicker.show(this, dayStart, "选择趋势日期",
                 new DatePickerDialog.OnDateSetListener() {
                     @Override
                     public void onDateSet(android.widget.DatePicker view, int year,
@@ -145,11 +143,7 @@ public class TrendActivity extends Activity {
                         updateDateLabel();
                         loadDay();
                     }
-                },
-                initial.get(Calendar.YEAR), initial.get(Calendar.MONTH),
-                initial.get(Calendar.DAY_OF_MONTH));
-        dialog.setTitle("选择趋势日期");
-        dialog.show();
+                });
     }
 
     private static String describe(Throwable error) {

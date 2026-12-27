@@ -4,8 +4,7 @@ import android.app.Activity;
 import android.app.DatePickerDialog;
 
 import com.leyutek.nibpmonitor.util.DateRanges;
-
-import java.util.Calendar;
+import com.leyutek.nibpmonitor.util.CalendarDatePicker;
 
 /** Shared date-picker entry: select date -> assemble -> preview -> export/print. */
 public final class ReportLauncher {
@@ -16,9 +15,7 @@ public final class ReportLauncher {
         if (activity == null) throw new IllegalArgumentException("activity == null");
         long initialDay = DateRanges.startOfDay(initialDayMillis > 0L
                 ? initialDayMillis : System.currentTimeMillis());
-        Calendar initial = Calendar.getInstance();
-        initial.setTimeInMillis(initialDay);
-        DatePickerDialog dialog = new DatePickerDialog(activity,
+        CalendarDatePicker.show(activity, initialDay, "选择日报日期",
                 new DatePickerDialog.OnDateSetListener() {
                     @Override
                     public void onDateSet(android.widget.DatePicker view, int year,
@@ -26,11 +23,7 @@ public final class ReportLauncher {
                         openPreview(activity,
                                 DateRanges.fromPickerDate(year, monthOfYear, dayOfMonth));
                     }
-                },
-                initial.get(Calendar.YEAR), initial.get(Calendar.MONTH),
-                initial.get(Calendar.DAY_OF_MONTH));
-        dialog.setTitle("选择日报日期");
-        dialog.show();
+                });
     }
 
     public static void openPreview(Activity activity, long dayStartMillis) {

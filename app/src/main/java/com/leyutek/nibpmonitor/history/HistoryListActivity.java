@@ -16,9 +16,8 @@ import com.leyutek.nibpmonitor.data.DayReviewData;
 import com.leyutek.nibpmonitor.data.HealthRepository;
 import com.leyutek.nibpmonitor.resource.AppLogger;
 import com.leyutek.nibpmonitor.report.ReportLauncher;
+import com.leyutek.nibpmonitor.util.CalendarDatePicker;
 import com.leyutek.nibpmonitor.util.DateRanges;
-
-import java.util.Calendar;
 
 /**
  * History overview: reverse chronological, grouped by local day, with an
@@ -168,10 +167,9 @@ public class HistoryListActivity extends Activity {
     }
 
     private void showDatePicker() {
-        Calendar initial = Calendar.getInstance();
-        initial.setTimeInMillis(filterDay == ALL_DAYS
-                ? System.currentTimeMillis() : filterDay);
-        DatePickerDialog dialog = new DatePickerDialog(this,
+        CalendarDatePicker.show(this,
+                filterDay == ALL_DAYS ? System.currentTimeMillis() : filterDay,
+                "选择筛选日期",
                 new DatePickerDialog.OnDateSetListener() {
                     @Override
                     public void onDateSet(android.widget.DatePicker view, int year,
@@ -180,11 +178,7 @@ public class HistoryListActivity extends Activity {
                         updateFilterLabel();
                         loadData();
                     }
-                },
-                initial.get(Calendar.YEAR), initial.get(Calendar.MONTH),
-                initial.get(Calendar.DAY_OF_MONTH));
-        dialog.setTitle("选择筛选日期");
-        dialog.show();
+                });
     }
 
     private void openTrend() {
