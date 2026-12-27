@@ -3,14 +3,15 @@ package com.leyutek.nibpmonitor.report;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 
-import com.leyutek.nibpmonitor.util.DateRanges;
 import com.leyutek.nibpmonitor.util.CalendarDatePicker;
+import com.leyutek.nibpmonitor.util.DateRanges;
 
-/** Shared date-picker entry: select date -> assemble -> preview -> export/print. */
+/** Opens the shared report preview for an explicit date range. */
 public final class ReportLauncher {
     private ReportLauncher() {
     }
 
+    /** Compatibility bridge for the pre-range UI; removed by the UI integration commit. */
     public static void chooseDateAndPreview(final Activity activity, long initialDayMillis) {
         if (activity == null) throw new IllegalArgumentException("activity == null");
         long initialDay = DateRanges.startOfDay(initialDayMillis > 0L
@@ -27,7 +28,14 @@ public final class ReportLauncher {
     }
 
     public static void openPreview(Activity activity, long dayStartMillis) {
+        openPreview(activity, dayStartMillis, dayStartMillis);
+    }
+
+    public static void openPreview(Activity activity, long startDayMillis,
+                                   long endDayMillis) {
         if (activity == null) throw new IllegalArgumentException("activity == null");
-        activity.startActivity(ReportPreviewActivity.createIntent(activity, dayStartMillis));
+        long start = DateRanges.startOfDay(startDayMillis);
+        long end = DateRanges.startOfDay(endDayMillis);
+        activity.startActivity(ReportPreviewActivity.createIntent(activity, start, end));
     }
 }

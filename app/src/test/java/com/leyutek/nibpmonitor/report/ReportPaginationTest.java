@@ -78,6 +78,19 @@ public class ReportPaginationTest {
         assertCoverage(plan, 20, 5);
     }
 
+    @Test
+    public void rangeLayoutWithDailyGroupRowsPaginatesAllRowsAndTrailingSections() {
+        ReportPagination.Layout layout = ReportPagination.a4RangeLayout();
+        assertEquals(ReportPagination.RANGE_INTRO_HEIGHT, layout.getIntroHeight());
+        // 100 measurement rows + 33 date-group rows, plus 48 alarm rows.
+        ReportPagination.Plan plan = ReportPagination.plan(133, 48, layout);
+        assertTrue(plan.getTotalPages() >= 8);
+        assertEquals(12, plan.getPages().get(0).getDetailEnd()
+                - plan.getPages().get(0).getDetailStart());
+        assertCoverage(plan, 133, 48);
+        assertTrue(plan.getPages().get(plan.getTotalPages() - 1).hasDisclaimer());
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void noMeasurementRowsIsRejected() {
         ReportPagination.plan(0, 0, ReportPagination.a4Layout());

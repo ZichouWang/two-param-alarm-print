@@ -65,6 +65,19 @@ public class HealthEvaluatorTest {
                 evaluator.evaluate(fiveEvents, lenient).getLevel());
     }
 
+    @Test
+    public void rangeStatsUseRangeWordingAndTheSameEvaluationRules() {
+        HealthStats range = HealthStats.builder(DAY)
+                .periodEndMillis(DAY + 2L * 86_400_000L)
+                .measurementCount(2).abnormalEventCount(1)
+                .systolicGrade1Count(1).bloodPressureAbnormalCount(1)
+                .abnormalMeasurementCount(1).build();
+        HealthAssessment assessment = evaluator.evaluate(range, defaults);
+        assertEquals(HealthAssessment.Level.ATTENTION, assessment.getLevel());
+        assertTrue(assessment.getConclusion().startsWith("所选区间共记录 2 次测量"));
+        assertFalse(assessment.getConclusion().contains("当日共记录"));
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void dayWithoutMeasurementsCannotBeAssessed() {
         evaluator.evaluate(stats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), defaults);

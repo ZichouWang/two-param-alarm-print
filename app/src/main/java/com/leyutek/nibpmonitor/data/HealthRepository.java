@@ -355,10 +355,26 @@ public final class HealthRepository {
 
     /** Reads a history day (measurements and alarm rows) on the DB thread. */
     public void loadDayReview(final long dayStartMillis, Callback<DayReviewData> callback) {
+        loadRangeReview(dayStartMillis, dayStartMillis, callback);
+    }
+
+    /**
+     * Reads measurements and alarm rows for inclusive local days [start, end].
+     * Query bounds are [start 00:00, end-next-day 00:00). Reversed bounds are
+     * normalized here as a defensive convenience; UI auto-swaps before calling.
+     */
+    public void loadRangeReview(final long startDayInclusive, final long endDayInclusive,
+                                Callback<DayReviewData> callback) {
         execute(new Worker<DayReviewData>() {
             @Override public DayReviewData run() {
-                long start = DateRanges.startOfDay(dayStartMillis);
-                long end = DateRanges.endExclusive(start);
+                long start = DateRanges.startOfDay(startDayInclusive);
+                long endDay = DateRanges.startOfDay(endDayInclusive);
+                if (endDay < start) {
+                    long swap = start;
+                    start = endDay;
+                    endDay = swap;
+                }
+                long end = DateRanges.endExclusive(endDay);
                 return new DayReviewData(
                         measurementDao.queryByRange(start, end),
                         alarmDao.queryByRange(start, end));
@@ -395,17 +411,30 @@ public final class HealthRepository {
 
     /** Raw data for one report day; waveform rows are reduced to summaries. */
     public void loadReportRawData(final long dayStartMillis, Callback<ReportRawData> callback) {
+        loadRangeReportRawData(dayStartMillis, dayStartMillis, callback);
+    }
+
+    /** Raw data for an inclusive day range; waveform rows are reduced to summaries. */
+    public void loadRangeReportRawData(final long startDayInclusive,
+                                       final long endDayInclusive,
+                                       Callback<ReportRawData> callback) {
         execute(new Worker<ReportRawData>() {
             @Override public ReportRawData run() {
-                long start = DateRanges.startOfDay(dayStartMillis);
-                long end = DateRanges.endExclusive(start);
+                long start = DateRanges.startOfDay(startDayInclusive);
+                long endDay = DateRanges.startOfDay(endDayInclusive);
+                if (endDay < start) {
+                    long swap = start;
+                    start = endDay;
+                    endDay = swap;
+                }
+                long end = DateRanges.endExclusive(endDay);
                 List<Measurement> measurements = measurementDao.queryByRange(start, end);
                 List<AlarmRecord> alarms = alarmDao.queryByRange(start, end);
                 List<WaveformSummary> summaries = new ArrayList<WaveformSummary>();
                 for (Measurement measurement : measurements) {
                     summaries.add(waveformDao.summarizeByMeasurementId(measurement.getId()));
                 }
-                return new ReportRawData(start, measurements, alarms, summaries);
+                return new ReportRawData(start, endDay, measurements, alarms, summaries);
             }
         }, callback);
     }

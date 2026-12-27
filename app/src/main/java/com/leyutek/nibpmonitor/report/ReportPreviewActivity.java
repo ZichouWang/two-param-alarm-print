@@ -36,6 +36,7 @@ import java.io.IOException;
  */
 public class ReportPreviewActivity extends Activity {
     private static final String EXTRA_DAY_START = "day_start_millis";
+    private static final String EXTRA_END_DAY_START = "end_day_start_millis";
     // 2.4x natural A4 points makes 100% readable on a landscape tablet while
     // the 150% ceiling keeps the largest ARGB bitmap at about 26 MB.
     private static final float BASE_RENDER_SCALE = 2.4f;
@@ -46,6 +47,7 @@ public class ReportPreviewActivity extends Activity {
     private ReportCoordinator coordinator;
     private AppLogger logger;
     private long dayStart;
+    private long endDayStart;
     private int generation;
     private boolean loading;
     private boolean exporting;
@@ -73,8 +75,21 @@ public class ReportPreviewActivity extends Activity {
     private Button printButton;
 
     public static Intent createIntent(Context context, long dayStartMillis) {
+        return createIntent(context, dayStartMillis, dayStartMillis);
+    }
+
+    public static Intent createIntent(Context context, long startDayMillis,
+                                      long endDayMillis) {
         Intent intent = new Intent(context, ReportPreviewActivity.class);
-        intent.putExtra(EXTRA_DAY_START, DateRanges.startOfDay(dayStartMillis));
+        long start = DateRanges.startOfDay(startDayMillis);
+        long end = DateRanges.startOfDay(endDayMillis);
+        if (end < start) {
+            long swap = start;
+            start = end;
+            end = swap;
+        }
+        intent.putExtra(EXTRA_DAY_START, start);
+        intent.putExtra(EXTRA_END_DAY_START, end);
         return intent;
     }
 
@@ -86,9 +101,17 @@ public class ReportPreviewActivity extends Activity {
         logger = AppLogger.getInstance(getApplicationContext());
         dayStart = DateRanges.startOfDay(getIntent().getLongExtra(
                 EXTRA_DAY_START, System.currentTimeMillis()));
+        endDayStart = DateRanges.startOfDay(getIntent().getLongExtra(
+                EXTRA_END_DAY_START, dayStart));
+        if (endDayStart < dayStart) {
+            long swap = dayStart;
+            dayStart = endDayStart;
+            endDayStart = swap;
+        }
         bindViews();
-        ((TextView) findViewById(R.id.tv_preview_date)).setText(
-                "报告日期：" + DateRanges.formatDay(dayStart));
+        ((TextView) findViewById(R.id.tv_preview_date)).setText(dayStart == endDayStart
+                ? "报告日期：" + DateRanges.formatDay(dayStart)
+                : "报告区间：" + DateRanges.formatRange(dayStart, endDayStart));
         bindActions();
         loadPreview();
     }
@@ -154,7 +177,8 @@ public class ReportPreviewActivity extends Activity {
         messageView.setText("正在组装报告并生成 PDF…");
         updateControls();
 
-        coordinator.generatePreview(dayStart, new ReportCoordinator.PreviewCallback() {
+        coordinator.generatePreview(dayStart, endDayStart,
+                new ReportCoordinator.PreviewCallback() {
             @Override
             public void onSuccess(ReportCoordinator.PreviewArtifact artifact) {
                 if (requestGeneration != generation || isFinishing()) return;
@@ -288,14 +312,15 @@ public class ReportPreviewActivity extends Activity {
         if (previewFile == null || pdfRenderer == null || exporting) return;
         exporting = true;
         updateControls();
-        coordinator.exportPreview(previewFile, dayStart, new ReportCoordinator.ExportCallback() {
+        coordinator.exportPreview(previewFile, dayStart, endDayStart,
+                new ReportCoordinator.ExportCallback() {
             @Override
             public void onSuccess(ReportCoordinator.ExportOutcome outcome) {
                 if (isFinishing()) return;
                 exporting = false;
                 updateControls();
                 String message = "保存位置：\n" + outcome.getFile().getAbsolutePath()
-                        + "\n\n同日再次导出会自动使用新文件名，不会覆盖已有报告。";
+                        + "\n\n再次导出会自动使用新文件名，不会覆盖已有报告。";
                 if (outcome.getLogWarning() != null) {
                     message += "\n\n注意：PDF 已保存，但日志写入失败：" + outcome.getLogWarning();
                 }
@@ -330,8 +355,14 @@ public class ReportPreviewActivity extends Activity {
                     .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
                     .build();
             String date = DateRanges.formatDay(dayStart);
-            printManager.print("NIBP日报_" + date,
-                    new ReportPrintDocumentAdapter(previewFile, pageCount, "NIBP_daily_report_" + date),
+            boolean range = dayStart != endDayStart;
+            String rangeLabel = range
+                    ? DateRanges.formatDay(dayStart) + "_to_" + DateRanges.formatDay(endDayStart)
+                    : date;
+            printManager.print((range ? "NIBP区间报告_" : "NIBP日报_") + rangeLabel,
+                    new ReportPrintDocumentAdapter(previewFile, pageCount,
+                            (range ? "NIBP_range_report_" : "NIBP_daily_report_")
+                                    + rangeLabel),
                     attributes);
         } catch (RuntimeException error) {
             logger.error("ReportPreview", "launch system print failed", error);
