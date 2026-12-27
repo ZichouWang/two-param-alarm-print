@@ -15,6 +15,7 @@ import com.leyutek.nibpmonitor.R;
 import com.leyutek.nibpmonitor.data.DayReviewData;
 import com.leyutek.nibpmonitor.data.HealthRepository;
 import com.leyutek.nibpmonitor.resource.AppLogger;
+import com.leyutek.nibpmonitor.report.ReportLauncher;
 import com.leyutek.nibpmonitor.util.DateRanges;
 
 import java.util.Calendar;
@@ -83,6 +84,16 @@ public class HistoryListActivity extends Activity {
         });
         findViewById(R.id.btn_history_trend).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openTrend(); }
+        });
+        findViewById(R.id.btn_history_report).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                long initialDay = filterDay != ALL_DAYS
+                        ? filterDay
+                        : (adapter.getLatestDayStart() > 0L
+                        ? adapter.getLatestDayStart()
+                        : DateRanges.startOfDay(System.currentTimeMillis()));
+                ReportLauncher.chooseDateAndPreview(HistoryListActivity.this, initialDay);
+            }
         });
         updateFilterLabel();
     }

@@ -57,6 +57,11 @@
             android:label="日维度趋势"
             android:screenOrientation="landscape"
             tools:ignore="DiscouragedApi" />
+        <activity
+            android:name="com.leyutek.nibpmonitor.report.ReportPreviewActivity"
+            android:label="报告预览"
+            android:screenOrientation="landscape"
+            tools:ignore="DiscouragedApi" />
 
     </application>
 

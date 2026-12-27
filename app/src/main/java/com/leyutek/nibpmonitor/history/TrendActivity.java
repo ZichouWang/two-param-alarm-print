@@ -13,6 +13,7 @@ import com.leyutek.nibpmonitor.R;
 import com.leyutek.nibpmonitor.data.HealthRepository;
 import com.leyutek.nibpmonitor.data.Measurement;
 import com.leyutek.nibpmonitor.resource.AppLogger;
+import com.leyutek.nibpmonitor.report.ReportLauncher;
 import com.leyutek.nibpmonitor.util.DateRanges;
 
 import java.util.Calendar;
@@ -70,6 +71,11 @@ public class TrendActivity extends Activity {
         });
         stateView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { loadDay(); }
+        });
+        findViewById(R.id.btn_trend_report).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                ReportLauncher.openPreview(TrendActivity.this, dayStart);
+            }
         });
         updateDateLabel();
         loadDay();
