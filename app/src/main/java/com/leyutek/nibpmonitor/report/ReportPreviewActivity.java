@@ -36,9 +36,11 @@ import java.io.IOException;
  */
 public class ReportPreviewActivity extends Activity {
     private static final String EXTRA_DAY_START = "day_start_millis";
-    private static final float BASE_RENDER_SCALE = 1.5f;
+    // 2.4x natural A4 points makes 100% readable on a landscape tablet while
+    // the 150% ceiling keeps the largest ARGB bitmap at about 26 MB.
+    private static final float BASE_RENDER_SCALE = 2.4f;
     private static final float MIN_ZOOM = 0.75f;
-    private static final float MAX_ZOOM = 2.0f;
+    private static final float MAX_ZOOM = 1.5f;
     private static final float ZOOM_STEP = 0.25f;
 
     private ReportCoordinator coordinator;
@@ -209,6 +211,8 @@ public class ReportPreviewActivity extends Activity {
     private void renderCurrentPage() {
         if (pdfRenderer == null || pageCount <= 0) return;
         PdfRenderer.Page page = null;
+        Exception failure = null;
+        OutOfMemoryError outOfMemory = null;
         try {
             page = pdfRenderer.openPage(pageIndex);
             int bitmapWidth = Math.max(1, Math.round(page.getWidth() * BASE_RENDER_SCALE * zoom));
@@ -224,13 +228,25 @@ public class ReportPreviewActivity extends Activity {
             horizontalScroll.scrollTo(0, 0);
             updateControls();
         } catch (Exception error) {
-            logger.error("ReportPreview", "render PDF page failed", error);
-            showError("PDF 页面渲染失败：" + describe(error));
+            failure = error;
         } catch (OutOfMemoryError error) {
-            logger.error("ReportPreview", "render PDF page ran out of memory", error);
-            showError("PDF 页面渲染内存不足，请尝试降低缩放比例后重试。");
+            outOfMemory = error;
         } finally {
-            if (page != null) page.close();
+            if (page != null) {
+                try {
+                    page.close();
+                } catch (RuntimeException ignored) {
+                    // Page close is best effort during teardown; the primary
+                    // failure (if any) is handled after the page is closed.
+                }
+            }
+        }
+        if (failure != null) {
+            logger.error("ReportPreview", "render PDF page failed", failure);
+            showError("PDF 页面渲染失败：" + describe(failure));
+        } else if (outOfMemory != null) {
+            logger.error("ReportPreview", "render PDF page ran out of memory", outOfMemory);
+            showError("PDF 页面渲染内存不足，请尝试降低缩放比例后重试。");
         }
     }
 
@@ -257,6 +273,12 @@ public class ReportPreviewActivity extends Activity {
         boolean canExport = ready && !exporting && !loading;
         exportButton.setEnabled(canExport);
         printButton.setEnabled(canExport);
+        prevButton.setAlpha(prevButton.isEnabled() ? 1f : 0.42f);
+        nextButton.setAlpha(nextButton.isEnabled() ? 1f : 0.42f);
+        zoomOutButton.setAlpha(zoomOutButton.isEnabled() ? 1f : 0.42f);
+        zoomInButton.setAlpha(zoomInButton.isEnabled() ? 1f : 0.42f);
+        exportButton.setAlpha(canExport ? 1f : 0.55f);
+        printButton.setAlpha(canExport ? 1f : 0.42f);
         pageView.setText(ready ? "第 " + (pageIndex + 1) + " / " + pageCount + " 页"
                 : "第 -- / -- 页");
         zoomView.setText(Math.round(zoom * 100f) + "%");

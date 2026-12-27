@@ -94,8 +94,8 @@ public class TrendChartView extends View {
             drawEmpty(canvas, width, height, "图表区域过小");
             return;
         }
-        float tempHeight = available * 0.36f;
-        float bpHeight = available * 0.36f;
+        float tempHeight = available * 0.34f;
+        float bpHeight = available * 0.34f;
         float pulseHeight = available - tempHeight - bpHeight;
         float laneLeft = dp(4f);
         float laneRight = width - dp(4f);
@@ -142,10 +142,10 @@ public class TrendChartView extends View {
                 max = Math.max(max, m.getTemp2());
             }
         }
-        RectF plot = prepareLane(canvas, lane, "体温  °C", min != Float.MAX_VALUE);
+        RectF plot = prepareLane(canvas, lane, "体温  °C");
         if (plot == null) return;
-        float right = drawLegend(canvas, lane.right - dp(10f), lane.top + dp(15f), "T1", COLOR_T1);
-        drawLegend(canvas, right, lane.top + dp(15f), "T2", COLOR_T2);
+        float right = drawLegend(canvas, lane.right - dp(10f), lane.top + dp(15f), "T2", COLOR_T2);
+        drawLegend(canvas, right, lane.top + dp(15f), "T1", COLOR_T1);
         if (min == Float.MAX_VALUE) {
             drawNoLaneData(canvas, plot, "无有效体温数据");
             return;
@@ -166,10 +166,10 @@ public class TrendChartView extends View {
             min = Math.min(min, Math.min(m.getSys(), m.getDia()));
             max = Math.max(max, Math.max(m.getSys(), m.getDia()));
         }
-        RectF plot = prepareLane(canvas, lane, "血压  mmHg", min != Integer.MAX_VALUE);
+        RectF plot = prepareLane(canvas, lane, "血压  mmHg");
         if (plot == null) return;
-        float right = drawLegend(canvas, lane.right - dp(10f), lane.top + dp(15f), "收缩压", COLOR_SYS);
-        drawLegend(canvas, right, lane.top + dp(15f), "舒张压", COLOR_DIA);
+        float right = drawLegend(canvas, lane.right - dp(10f), lane.top + dp(15f), "舒张压", COLOR_DIA);
+        drawLegend(canvas, right, lane.top + dp(15f), "收缩压", COLOR_SYS);
         if (min == Integer.MAX_VALUE) {
             drawNoLaneData(canvas, plot, "无有效血压数据");
             return;
@@ -191,7 +191,7 @@ public class TrendChartView extends View {
             min = Math.min(min, m.getPulseRate());
             max = Math.max(max, m.getPulseRate());
         }
-        RectF plot = prepareLane(canvas, lane, "脉率  次/分", min != Integer.MAX_VALUE);
+        RectF plot = prepareLane(canvas, lane, "脉率  次/分");
         if (plot == null) return;
         drawLegend(canvas, lane.right - dp(10f), lane.top + dp(15f), "脉率", COLOR_PULSE);
         if (min == Integer.MAX_VALUE) {
@@ -210,7 +210,7 @@ public class TrendChartView extends View {
      * Draws the lane background, title and grid. Returns the plot rectangle,
      * or null when the view is too short to draw anything meaningful.
      */
-    private RectF prepareLane(Canvas canvas, RectF lane, String title, boolean hasData) {
+    private RectF prepareLane(Canvas canvas, RectF lane, String title) {
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(COLOR_LANE);
         canvas.drawRoundRect(lane, dp(8f), dp(8f), fillPaint);

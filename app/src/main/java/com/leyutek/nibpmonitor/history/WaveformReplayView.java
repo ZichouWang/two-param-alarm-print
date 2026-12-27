@@ -9,6 +9,7 @@ import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 import com.leyutek.nibpmonitor.data.WaveformSample;
 
@@ -46,6 +47,7 @@ public class WaveformReplayView extends View {
 
     private final float density;
     private final float scaledDensity;
+    private final int touchSlop;
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -60,6 +62,9 @@ public class WaveformReplayView extends View {
     private float tempMax;
     private OnSeekListener seekListener;
     private boolean dragging;
+    private boolean touchDown;
+    private float touchDownX;
+    private float touchDownY;
 
     public WaveformReplayView(Context context) {
         this(context, null);
@@ -73,6 +78,7 @@ public class WaveformReplayView extends View {
         super(context, attrs, defStyleAttr);
         density = getResources().getDisplayMetrics().density;
         scaledDensity = getResources().getDisplayMetrics().scaledDensity;
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         strokePaint.setStyle(Paint.Style.STROKE);
         strokePaint.setStrokeCap(Paint.Cap.ROUND);
         strokePaint.setStrokeJoin(Paint.Join.ROUND);
@@ -219,8 +225,8 @@ public class WaveformReplayView extends View {
             high += pad;
         }
         drawTitle(canvas, "双通道体温  °C", plot.left + dp(4f));
-        float right = drawLegend(canvas, plot.right, dp(15f), "T1", COLOR_T1);
-        drawLegend(canvas, right, dp(15f), "T2", COLOR_T2);
+        float right = drawLegend(canvas, plot.right, dp(15f), "T2", COLOR_T2);
+        drawLegend(canvas, right, dp(15f), "T1", COLOR_T1);
         drawYLabels(canvas, plot, String.format(Locale.US, "%.1f", high),
                 String.format(Locale.US, "%.1f", low));
         drawSeries(canvas, temp1, plot, low, high, COLOR_T1, false, Long.MAX_VALUE);
@@ -330,20 +336,42 @@ public class WaveformReplayView extends View {
         if (!isEnabled() || !hasDataForMode(mode) || durationMs <= 0L) return false;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                dragging = true;
-                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                seekFromTouch(event.getX());
+                touchDown = true;
+                dragging = false;
+                touchDownX = event.getX();
+                touchDownY = event.getY();
+                // Do not disallow parent interception yet: a vertical swipe
+                // belongs to the ScrollView, only a horizontal drag seeks.
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (!dragging) return false;
-                seekFromTouch(event.getX());
+                if (!touchDown) return false;
+                float dx = Math.abs(event.getX() - touchDownX);
+                float dy = Math.abs(event.getY() - touchDownY);
+                if (!dragging && dx > touchSlop && dx > dy) {
+                    dragging = true;
+                    if (getParent() != null) {
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                    seekFromTouch(event.getX());
+                } else if (dragging) {
+                    seekFromTouch(event.getX());
+                }
                 return true;
             case MotionEvent.ACTION_UP:
-                if (dragging) seekFromTouch(event.getX());
+                if (dragging) {
+                    seekFromTouch(event.getX());
+                } else if (touchDown
+                        && Math.abs(event.getX() - touchDownX) <= touchSlop
+                        && Math.abs(event.getY() - touchDownY) <= touchSlop) {
+                    // A tap on the plot is also a seek.
+                    seekFromTouch(event.getX());
+                }
+                touchDown = false;
                 finishDrag();
                 performClick();
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                touchDown = false;
                 finishDrag();
                 return true;
             default:
