@@ -169,6 +169,21 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp">
 
+        <Button
+            android:id="@+id/btn_history_generate_mock"
+            android:layout_width="wrap_content"
+            android:layout_height="46dp"
+            android:background="@drawable/ui_button_secondary"
+            android:minHeight="46dp"
+            android:minWidth="0dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:singleLine="true"
+            android:text="生成模拟记录"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_primary"
+            android:textSize="14sp" />
+
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"

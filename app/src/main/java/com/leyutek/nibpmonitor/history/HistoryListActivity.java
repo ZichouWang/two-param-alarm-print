@@ -1,7 +1,12 @@
 package com.leyutek.nibpmonitor.history;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.DialogInterface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.Button;
@@ -11,16 +16,24 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.leyutek.nibpmonitor.R;
+import com.leyutek.nibpmonitor.config.AppConfig;
+import com.leyutek.nibpmonitor.config.ConfigManager;
 import com.leyutek.nibpmonitor.data.AlarmRecord;
 import com.leyutek.nibpmonitor.data.DayReviewData;
 import com.leyutek.nibpmonitor.data.HealthRepository;
 import com.leyutek.nibpmonitor.data.Measurement;
+import com.leyutek.nibpmonitor.data.MeasurementBundle;
+import com.leyutek.nibpmonitor.recording.MockRecordGenerator;
 import com.leyutek.nibpmonitor.report.ReportLauncher;
 import com.leyutek.nibpmonitor.resource.AppLogger;
 import com.leyutek.nibpmonitor.util.CalendarDatePicker;
 import com.leyutek.nibpmonitor.util.DateRanges;
 
 import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 
 /**
  * History overview and the single entry for reports. It shows a reverse
@@ -44,6 +57,10 @@ public class HistoryListActivity extends Activity {
     private Button resetButton;
     private Button trendButton;
     private Button reportButton;
+    private Button mockButton;
+    private ExecutorService generatorExecutor;
+    private Handler mainHandler;
+    private boolean generatingMock;
     private long filterStartDay = NO_DAY;
     private long filterEndDay = NO_DAY;
     private DayReviewData currentData;
@@ -55,6 +72,15 @@ public class HistoryListActivity extends Activity {
         setContentView(R.layout.activity_history_list);
         repository = HealthRepository.getInstance(getApplicationContext());
         logger = AppLogger.getInstance(getApplicationContext());
+        mainHandler = new Handler(Looper.getMainLooper());
+        generatorExecutor = Executors.newSingleThreadExecutor(new ThreadFactory() {
+            @Override
+            public Thread newThread(Runnable runnable) {
+                Thread thread = new Thread(runnable, "nibp-mock-generator");
+                thread.setDaemon(true);
+                return thread;
+            }
+        });
         if (savedInstanceState != null) {
             filterStartDay = savedInstanceState.getLong(STATE_START_DAY, NO_DAY);
             filterEndDay = savedInstanceState.getLong(STATE_END_DAY, NO_DAY);
@@ -73,6 +99,7 @@ public class HistoryListActivity extends Activity {
         resetButton = (Button) findViewById(R.id.btn_history_reset);
         trendButton = (Button) findViewById(R.id.btn_history_trend);
         reportButton = (Button) findViewById(R.id.btn_history_report);
+        mockButton = (Button) findViewById(R.id.btn_history_generate_mock);
         adapter = new HistoryAdapter(this);
         listView.setAdapter(adapter);
         listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
@@ -111,6 +138,9 @@ public class HistoryListActivity extends Activity {
         reportButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { generateReport(); }
         });
+        mockButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { confirmGenerateMockRecords(); }
+        });
         updateFilterLabel();
         updateActionButtons(false);
     }
@@ -126,6 +156,99 @@ public class HistoryListActivity extends Activity {
         super.onSaveInstanceState(outState);
         outState.putLong(STATE_START_DAY, filterStartDay);
         outState.putLong(STATE_END_DAY, filterEndDay);
+    }
+
+    private void confirmGenerateMockRecords() {
+        if (generatingMock) return;
+        String message = "将向历史记录追加最近 3 个完整日的 "
+                + MockRecordGenerator.TOTAL_RECORDS + " 条模拟测量（含模拟报警与波形），"
+                + "患者 ID 标记为 " + MockRecordGenerator.PATIENT_ID + "。\n\n"
+                + "这些数据仅用于功能演示，不代表真实测量；生成后会自动切回全部记录。";
+        new AlertDialog.Builder(this)
+                .setTitle("生成模拟记录？")
+                .setMessage(message)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("生成", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        generateMockRecords();
+                    }
+                })
+                .show();
+    }
+
+    private void generateMockRecords() {
+        if (generatingMock) return;
+        generatingMock = true;
+        updateMockButton();
+        final Context app = getApplicationContext();
+        final AppConfig configSnapshot = ConfigManager.getInstance(app).getConfig();
+        final long nowMillis = System.currentTimeMillis();
+        generatorExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final List<MeasurementBundle> bundles =
+                            MockRecordGenerator.generate(nowMillis, configSnapshot);
+                    repository.insertSessions(bundles,
+                            new HealthRepository.Callback<List<Long>>() {
+                                @Override
+                                public void onSuccess(List<Long> ids) {
+                                    generatingMock = false;
+                                    if (isFinishing()) return;
+                                    logger.info("History", "generated " + ids.size()
+                                            + " simulated records");
+                                    Toast.makeText(HistoryListActivity.this,
+                                            "已生成 " + ids.size() + " 条模拟记录",
+                                            Toast.LENGTH_SHORT).show();
+                                    filterStartDay = NO_DAY;
+                                    filterEndDay = NO_DAY;
+                                    updateFilterLabel();
+                                    updateMockButton();
+                                    loadData();
+                                }
+
+                                @Override
+                                public void onError(Throwable error) {
+                                    generatingMock = false;
+                                    logger.error("History",
+                                            "insert simulated records failed", error);
+                                    if (isFinishing()) return;
+                                    updateMockButton();
+                                    Toast.makeText(HistoryListActivity.this,
+                                            "模拟记录生成失败：" + describe(error),
+                                            Toast.LENGTH_LONG).show();
+                                }
+                            });
+                } catch (final RuntimeException error) {
+                    logger.error("History", "generate simulated records failed", error);
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            generatingMock = false;
+                            if (isFinishing()) return;
+                            updateMockButton();
+                            Toast.makeText(HistoryListActivity.this,
+                                    "模拟记录生成失败：" + describe(error),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    private void updateMockButton() {
+        mockButton.setEnabled(!generatingMock);
+        mockButton.setText(generatingMock ? "生成中…" : "生成模拟记录");
+        mockButton.setAlpha(generatingMock ? 0.55f : 1f);
+    }
+
+    @Override
+    protected void onDestroy() {
+        generatorExecutor.shutdownNow();
+        mainHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     private boolean isFilterActive() {

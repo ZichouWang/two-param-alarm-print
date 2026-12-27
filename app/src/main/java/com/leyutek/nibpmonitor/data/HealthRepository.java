@@ -325,25 +325,7 @@ public final class HealthRepository {
                 SQLiteDatabase db = database.getWritableDatabase();
                 db.beginTransaction();
                 try {
-                    long measurementId = measurementDao.insert(db, measurement);
-                    List<AlarmRecord> linkedAlarms = new ArrayList<AlarmRecord>(alarms.size());
-                    for (AlarmRecord alarm : alarms) {
-                        String patientId = alarm.getPatientId() != null
-                                ? alarm.getPatientId() : measurement.getPatientId();
-                        linkedAlarms.add(alarm.toBuilder()
-                                .measurementId(measurementId)
-                                .patientId(patientId)
-                                .build());
-                    }
-                    List<WaveformSample> linkedWaveforms =
-                            new ArrayList<WaveformSample>(waveforms.size());
-                    for (WaveformSample sample : waveforms) {
-                        linkedWaveforms.add(sample.toBuilder()
-                                .measurementId(measurementId)
-                                .build());
-                    }
-                    alarmDao.insertBatch(db, linkedAlarms);
-                    waveformDao.insertBatch(db, linkedWaveforms);
+                    long measurementId = insertBundle(db, measurement, alarms, waveforms);
                     db.setTransactionSuccessful();
                     return measurementId;
                 } finally {
@@ -351,6 +333,56 @@ public final class HealthRepository {
                 }
             }
         }, callback);
+    }
+
+    /**
+     * Batch variant used by the explicit demo-data action. Either all bundles
+     * (measurement + linked alarms + waveforms) commit or the whole batch rolls
+     * back. Returns the new measurement ids in input order.
+     */
+    public void insertSessions(final List<MeasurementBundle> bundles,
+                               Callback<List<Long>> callback) {
+        execute(new Worker<List<Long>>() {
+            @Override
+            public List<Long> run() {
+                SQLiteDatabase db = database.getWritableDatabase();
+                db.beginTransaction();
+                try {
+                    List<Long> ids = new ArrayList<Long>(bundles.size());
+                    for (MeasurementBundle bundle : bundles) {
+                        ids.add(insertBundle(db, bundle.getMeasurement(),
+                                bundle.getAlarms(), bundle.getWaveforms()));
+                    }
+                    db.setTransactionSuccessful();
+                    return ids;
+                } finally {
+                    db.endTransaction();
+                }
+            }
+        }, callback);
+    }
+
+    private long insertBundle(SQLiteDatabase db, Measurement measurement,
+                              List<AlarmRecord> alarms, List<WaveformSample> waveforms) {
+        long measurementId = measurementDao.insert(db, measurement);
+        List<AlarmRecord> linkedAlarms = new ArrayList<AlarmRecord>(alarms.size());
+        for (AlarmRecord alarm : alarms) {
+            String patientId = alarm.getPatientId() != null
+                    ? alarm.getPatientId() : measurement.getPatientId();
+            linkedAlarms.add(alarm.toBuilder()
+                    .measurementId(measurementId)
+                    .patientId(patientId)
+                    .build());
+        }
+        List<WaveformSample> linkedWaveforms = new ArrayList<WaveformSample>(waveforms.size());
+        for (WaveformSample sample : waveforms) {
+            linkedWaveforms.add(sample.toBuilder()
+                    .measurementId(measurementId)
+                    .build());
+        }
+        alarmDao.insertBatch(db, linkedAlarms);
+        waveformDao.insertBatch(db, linkedWaveforms);
+        return measurementId;
     }
 
     /** Reads a history day (measurements and alarm rows) on the DB thread. */

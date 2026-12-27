@@ -14,6 +14,7 @@
 - 多日 PDF 的明细表新增日期列，每个有记录的日期前加整行日期分组头（日期 + 星期 + 当日条数 + 报警次数）；分组头也计入纯分页规划行数，跨页重复表头，页码/页眉页脚/续页标题保持正确。
 - 单日报告行为保持不变：标题“NIBPMonitor 单日健康报告”，文件名 `report_yyyy-MM-dd_HHmmss.pdf`。
 - 多日报告导出文件名：`report_yyyy-MM-dd_to_yyyy-MM-dd_HHmmss.pdf`；同秒冲突时由 `ReportFileStore` 自动加 `_2`、`_3`，不覆盖已有报告。
+- 历史页左下角新增按需触发的“生成模拟记录”按钮：确认后一次性追加最近 3 个完整日的 18 条 `SIM-DEMO` 演示测量（含模拟报警、CUFF/TEMP 波形），供空库演示回顾/趋势/报告；不从启动、实时采集或蓝牙逻辑自动调用。
 
 ## 2. 改动文件清单
 
@@ -21,10 +22,12 @@
 
 | 文件 / 类 | 改动 |
 |---|---|
-| `data/HealthRepository.java` | 新增 `loadRangeReview(start, end, callback)`、`loadRangeReportRawData(start, end, callback)`；查询 `[start 00:00, end 次日 00:00)`；单日旧方法委托区间方法 |
+| `data/HealthRepository.java` | 新增 `loadRangeReview(start, end, callback)`、`loadRangeReportRawData(start, end, callback)`；查询 `[start 00:00, end 次日 00:00)`；单日旧方法委托区间方法；新增 `insertSessions(List<MeasurementBundle>)` 单事务批量写入模拟记录 |
 | `data/ReportRawData.java` | 增加闭区间结束日字段及重载构造；旧单日构造兼容 |
+| `data/MeasurementBundle.java`（新增） | 一条测量 + 其报警 + 其波形的不可变批量写入 DTO |
 | `util/DateRanges.java` | 新增 `daysInclusive`、`formatMonthDay`、`formatRange`、`axisTickStep`（区间天数/轴刻度抽稀） |
 | `util/CalendarDatePicker.java` | 新增 `showRange(...)`：依次弹出“选择开始日期”“选择结束日期”，结束早于开始时自动交换 |
+| `recording/MockRecordGenerator.java`（新增） | 纯 Java 模拟数据生成：最近 3 个完整日、每日 6 条，标记患者 `SIM-DEMO`；按 ConfigManager 当前阈值快照调用 `ThresholdAlarmRecorder` 生成报警，并生成 CUFF 21 / TEMP1 13 / TEMP2（导联有效时）13 个波形点 |
 
 ### 2.2 统计 / 组装 / 评估
 
@@ -57,9 +60,9 @@
 |---|---|
 | `MainActivity.java` | 删除 `ReportLauncher` import、`mReportButton` 字段/绑定/监听逻辑；仅保留配置、历史入口 |
 | `res/layout/activity_main.xml`、`res/values/strings.xml` | 删除 `btn_open_report` 布局及 `ui_main_report_entry` 文案 |
-| `history/HistoryListActivity.java` | 单日 filterDay → `filterStartDay/filterEndDay`；区间筛选、状态保存、概览、重置、两个主操作；未筛选时操作范围取已加载数据的最早至最新日期 |
+| `history/HistoryListActivity.java` | 单日 filterDay → `filterStartDay/filterEndDay`；区间筛选、状态保存、概览、重置、两个主操作；未筛选时操作范围取已加载数据的最早至最新日期；新增“生成模拟记录”确认/后台生成/进度文本/成功切回全部记录/失败提示 |
 | `history/HistoryAdapter.java` | 组头改为“日期 + 星期 + 当日 N 条 + 报警 M 次”；提供最早/最新日期 |
-| `res/layout/activity_history_list.xml` | 新三段式结构：标题+概览 / 日期范围+重置 / 列表 + 底栏两个按钮 |
+| `res/layout/activity_history_list.xml` | 新三段式结构：标题+概览 / 日期范围+重置 / 列表 + 底栏左侧“生成模拟记录”与右侧两个主操作 |
 | `res/layout/item_history_day_header.xml` | 增加组间留白 |
 | `history/TrendActivity.java` | 支持单日/区间模式；区间遍历选择范围；后台加载并调用 RangeReportAssembler 生成统计评估；分析卡片填充；单日隐藏分析卡片 |
 | `history/TrendChartView.java` | 区间模式按天聚合（均值线+min/max须线）、同天多条聚合、缺失日断线、区间范围横轴、刻度按宽度抽稀；单日折线逻辑保留 |
@@ -76,6 +79,7 @@
 | `test/.../report/ReportPaginationTest.java` | 区间布局 + 分组行（133 行明细/48 条报警）完整分页覆盖 |
 | `test/.../report/ReportFileStoreTest.java` | 区间文件名、单日旧文件名 |
 | `test/.../util/DateRangesTest.java` | 闭区间天数、范围标签、月日格式、刻度抽稀 |
+| `test/.../recording/MockRecordGeneratorTest.java`（新增） | 18 条/3 个过去完整日、`SIM-DEMO` 标记、28 条报警/12 条异常测量、833 个波形点、只使用传入配置快照、波形通道/偏移/回放数据 |
 | `androidTest/.../data/HealthDaoInstrumentedTest.java` | 区间末毫秒包含、次日零点排除 |
 | `androidTest/.../report/ReportPdfInstrumentedTest.java` | 单日使用 `getDetailRowCount()`；新增 5 天 40 条记录的真实多日 PdfDocument→PdfRenderer 冒烟 |
 
@@ -93,7 +97,7 @@
 │ 2026-12-24  周四  ·  当日 2 条  ·  报警 0 次                         │
 │ ...                                                                  │
 ├──────────────────────────────────────────────────────────────────────┤
-│                                         [ 趋势分析 ]  [ 生成报告 ]    │  底栏仅两个操作
+│ [ 生成模拟记录 ]                         [ 趋势分析 ]  [ 生成报告 ]    │  底栏：演示数据 + 两个主操作
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -102,6 +106,7 @@
 - `onSaveInstanceState` 保存 `filter_start_day` / `filter_end_day`，返回或配置重建后保留区间。
 - 未筛选“全部记录”时，底部两个操作的生效范围是当前全部数据的最早记录日至最新记录日；筛选生效时严格使用所选起止日（即使区间内只有部分日期有数据）。
 - 历史页不再有“查看日报”/独立报告按钮；“生成报告”直接对当前范围组装并进入同一个 ReportPreviewActivity，不再弹日期选择。
+- 左下角“生成模拟记录”只在用户点击并确认后执行：写入最近 3 个完整日（今天-3 至 今天-1）的 18 条 `SIM-DEMO` 记录，按当前 `ConfigManager` 阈值快照生成占位报警；生成期间按钮显示“生成中…”并禁用，成功后自动切回“全部记录”、刷新概览/列表并 Toast；失败明确提示并 log.error。不会自动触发，不影响真实采集写入。
 
 ## 4. 区间口径与统计说明
 
@@ -146,7 +151,7 @@ cd /d "D:\andorid projects\AS work\two-param-alarm-print-resubmit-r2-config-ui"
 .\gradlew.bat connectedDebugAndroidTest --console=plain
 ```
 
-结果：`assembleDebug` 成功；JVM **106** 个通过；`Pixel_6_API_36` / Android 16 上仪器测试 **14** 个通过。
+结果：`assembleDebug` 成功；JVM **110** 个通过；`Pixel_6_API_36` / Android 16 上仪器测试 **14** 个通过。
 
 ### 6.2 模拟器手工路径
 
@@ -163,6 +168,7 @@ cd /d "D:\andorid projects\AS work\two-param-alarm-print-resubmit-r2-config-ui"
 8. 筛选 `2026-12-25`：概览“暂无记录”、空态“该日期范围内没有测量记录”、两个主操作 disabled。“重置”后恢复全部记录与可用操作。
 9. 再筛选单日 `2026-12-27`（开始=结束）：“趋势分析”进入单日“日维度趋势”，不显示区间分析卡片，保留前一天/后一天；“生成报告”预览标题“报告日期：2026-12-27”、显示“第 1 / 4 页”，首页为“NIBPMonitor 单日健康报告”，单日行为未回归。
 10. 记录详情仍可进入，全部字段/关联报警/波形回放逻辑保持不变；详情与趋势页均无独立报告按钮。
+11. 空库历史页左下角点“生成模拟记录”：弹确认框（说明 3 个完整日、18 条、患者 ID `SIM-DEMO`、仅用于演示、追加后切回全部记录）→ 点“生成”→ 实际结果 `共 18 条 · 报警 28 次`，三个日期组各 6 条，操作按钮恢复可用；数据库实际行数 measurement=18、alarm=28、waveform=833，患者全部 `SIM-DEMO`；点最新记录详情显示 `患者 ID：SIM-DEMO`、`采样点 CUFF 21 · T1 13 · T2 13`。验证后已清掉这份演示数据，模拟器历史页回到“暂无记录”，按钮保留待用户自行点击。
 
 ## 7. 已知限制与设计取舍
 
@@ -172,6 +178,7 @@ cd /d "D:\andorid projects\AS work\two-param-alarm-print-resubmit-r2-config-ui"
 - 区间分析卡片只在跨度 >1 天时显示；单日仍沿用原日趋势图，不加卡片。
 - 报告最终文件名规则不同：单日保留旧的 `report_yyyy-MM-dd_HHmmss.pdf`（兼容既有单日行为）；多日为 `report_yyyy-MM-dd_to_yyyy-MM-dd_HHmmss.pdf`。同秒重名均自动追加 `_2` 等。
 - 区间报表的每日概要是概览，非完整逐日零记录清单；明细仅对有测量的日期加分组头。
+- 模拟记录由用户手动点击“生成模拟记录”后追加，不做去重/清理；多次点击会多批追加。记录带 `patientId=SIM-DEMO` 可识别；如需清空可卸载/清除应用数据，或删除应用私有数据库。它们不是真实测量，也不代表传感器采集链路验证。
 - 未连接真实蓝牙采集设备做硬件采集回归；采集/阈值/ConfigManager/AppDirs/AppLogger 约定未改动。实体打印机未出纸，仅验证系统打印服务接收与页面预览。
 - 延续前轮：预览临时 PDF 在 app 私有 reports 目录，按 24 小时惰性清理；最终 `report_*.pdf` 不自动删除；`patient_id`/`acknowledged` 仍为预留；`lintDebug` 未作为必过项（此前因下载 lint 依赖网络重置未完成）。
 - 本地仓库无 remote，未 push；需用户提供远端 URL、分支及凭据后再推送。
@@ -180,4 +187,5 @@ cd /d "D:\andorid projects\AS work\two-param-alarm-print-resubmit-r2-config-ui"
 
 - `be64877` 扩展统计、报告组装与 PDF 为日期区间
 - `e6d16c1` 整合历史入口与区间筛选并增加区间趋势分析
-- 本次文档提交（README / 本报告 / 旧报告指引更新）
+- `ee9ed8c` 补充区间整合验收说明与历史页新结构文档
+- 本次提交：增加按需生成模拟记录按钮与演示数据批量写入（含 README / 本报告更新）
