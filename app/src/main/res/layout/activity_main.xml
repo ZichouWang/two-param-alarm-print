@@ -100,20 +100,6 @@
             android:textColor="@color/ui_on_navy"
             android:textSize="14sp" />
 
-        <Button
-            android:id="@+id/btn_open_report"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/ui_button_primary"
-            android:minHeight="48dp"
-            android:minWidth="0dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:text="@string/ui_main_report_entry"
-            android:textAllCaps="false"
-            android:textColor="@color/ui_on_navy"
-            android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout

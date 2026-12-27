@@ -24,7 +24,6 @@ import com.leyutek.nibpmonitor.data.Measurement;
 import com.leyutek.nibpmonitor.data.RecordDetailData;
 import com.leyutek.nibpmonitor.data.WaveformSample;
 import com.leyutek.nibpmonitor.resource.AppLogger;
-import com.leyutek.nibpmonitor.report.ReportLauncher;
 import com.leyutek.nibpmonitor.util.AlarmLabels;
 import com.leyutek.nibpmonitor.util.DateRanges;
 
@@ -70,7 +69,6 @@ public class RecordDetailActivity extends Activity {
     private long lastTickMs;
     private long restoredPosition;
     private boolean hasRestoredState;
-    private Measurement currentMeasurement;
 
     private final Handler playbackHandler = new Handler(Looper.getMainLooper());
     private final Runnable playbackTick = new Runnable() {
@@ -131,14 +129,6 @@ public class RecordDetailActivity extends Activity {
         stateView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (measurementId > 0L) loadRecord();
-            }
-        });
-        findViewById(R.id.btn_detail_report).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (currentMeasurement != null) {
-                    ReportLauncher.openPreview(RecordDetailActivity.this,
-                            DateRanges.startOfDay(currentMeasurement.getMeasuredAt()));
-                }
             }
         });
         channelCuff.setOnClickListener(new View.OnClickListener() {
@@ -228,7 +218,6 @@ public class RecordDetailActivity extends Activity {
 
     private void showNotFound() {
         loaded = false;
-        currentMeasurement = null;
         progress.setVisibility(View.GONE);
         scrollView.setVisibility(View.GONE);
         stateView.setVisibility(View.VISIBLE);
@@ -241,7 +230,6 @@ public class RecordDetailActivity extends Activity {
         stateView.setVisibility(View.GONE);
         scrollView.setVisibility(View.VISIBLE);
         Measurement m = data.getMeasurement();
-        currentMeasurement = m;
         ((TextView) findViewById(R.id.tv_detail_identity)).setText(
                 "记录 #" + m.getId() + "  ·  " + DateRanges.formatDateTime(m.getMeasuredAt()));
         ((TextView) findViewById(R.id.tv_detail_fields)).setText(formatMeasurementFields(m));

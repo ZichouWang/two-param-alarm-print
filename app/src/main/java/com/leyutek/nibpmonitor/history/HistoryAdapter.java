@@ -37,6 +37,7 @@ public class HistoryAdapter extends BaseAdapter {
     private final Context context;
     private final LayoutInflater inflater;
     private final List<Row> rows = new ArrayList<Row>();
+    private long earliestDayStart = -1L;
     private long latestDayStart = -1L;
 
     public HistoryAdapter(Context context) {
@@ -46,6 +47,7 @@ public class HistoryAdapter extends BaseAdapter {
 
     public void setData(DayReviewData data) {
         rows.clear();
+        earliestDayStart = -1L;
         latestDayStart = -1L;
 
         Map<Long, Integer> alarmCounts = new HashMap<Long, Integer>();
@@ -80,8 +82,15 @@ public class HistoryAdapter extends BaseAdapter {
         for (Map.Entry<Long, List<Measurement>> entry : groups.entrySet()) {
             long day = entry.getKey();
             if (latestDayStart < 0L) latestDayStart = day;
+            earliestDayStart = day;
+            int groupAlarmCount = 0;
+            for (Measurement measurement : entry.getValue()) {
+                Integer count = alarmCounts.get(measurement.getId());
+                if (count != null) groupAlarmCount += count;
+            }
             rows.add(Row.header(day, DateRanges.formatDay(day) + "  " + weekday(day)
-                    + "  ·  " + entry.getValue().size() + " 条记录"));
+                    + "  ·  当日 " + entry.getValue().size() + " 条  ·  报警 "
+                    + groupAlarmCount + " 次"));
             for (Measurement measurement : entry.getValue()) {
                 Integer count = alarmCounts.get(measurement.getId());
                 rows.add(Row.record(measurement, count == null ? 0 : count));
@@ -92,6 +101,10 @@ public class HistoryAdapter extends BaseAdapter {
 
     public long getLatestDayStart() {
         return latestDayStart;
+    }
+
+    public long getEarliestDayStart() {
+        return earliestDayStart;
     }
 
     @Override

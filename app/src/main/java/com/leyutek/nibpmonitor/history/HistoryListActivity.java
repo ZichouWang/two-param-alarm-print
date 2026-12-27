@@ -1,8 +1,6 @@
 package com.leyutek.nibpmonitor.history;
 
 import android.app.Activity;
-import android.app.DatePickerDialog;
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.AdapterView;
@@ -10,32 +8,45 @@ import android.widget.Button;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.leyutek.nibpmonitor.R;
+import com.leyutek.nibpmonitor.data.AlarmRecord;
 import com.leyutek.nibpmonitor.data.DayReviewData;
 import com.leyutek.nibpmonitor.data.HealthRepository;
-import com.leyutek.nibpmonitor.resource.AppLogger;
+import com.leyutek.nibpmonitor.data.Measurement;
 import com.leyutek.nibpmonitor.report.ReportLauncher;
+import com.leyutek.nibpmonitor.resource.AppLogger;
 import com.leyutek.nibpmonitor.util.CalendarDatePicker;
 import com.leyutek.nibpmonitor.util.DateRanges;
 
+import java.util.Collections;
+
 /**
- * History overview: reverse chronological, grouped by local day, with an
- * optional single-day filter. All queries run through HealthRepository.
+ * History overview and the single entry for reports. It shows a reverse
+ * chronological, day-grouped list, filters an inclusive local-day range
+ * [startDay, endDay], and sends that same range to trend analysis or report
+ * generation. All database work goes through HealthRepository.
  */
 public class HistoryListActivity extends Activity {
-    private static final String STATE_FILTER_DAY = "filter_day";
-    private static final long ALL_DAYS = -1L;
+    private static final String STATE_START_DAY = "filter_start_day";
+    private static final String STATE_END_DAY = "filter_end_day";
+    private static final long NO_DAY = -1L;
 
     private HealthRepository repository;
     private AppLogger logger;
     private HistoryAdapter adapter;
     private ListView listView;
     private TextView filterLabel;
+    private TextView overviewView;
     private TextView stateView;
     private ProgressBar progress;
-    private Button allButton;
-    private long filterDay = ALL_DAYS;
+    private Button resetButton;
+    private Button trendButton;
+    private Button reportButton;
+    private long filterStartDay = NO_DAY;
+    private long filterEndDay = NO_DAY;
+    private DayReviewData currentData;
     private int loadGeneration;
 
     @Override
@@ -45,14 +56,23 @@ public class HistoryListActivity extends Activity {
         repository = HealthRepository.getInstance(getApplicationContext());
         logger = AppLogger.getInstance(getApplicationContext());
         if (savedInstanceState != null) {
-            filterDay = savedInstanceState.getLong(STATE_FILTER_DAY, ALL_DAYS);
+            filterStartDay = savedInstanceState.getLong(STATE_START_DAY, NO_DAY);
+            filterEndDay = savedInstanceState.getLong(STATE_END_DAY, NO_DAY);
+            if (filterStartDay >= 0L && filterEndDay >= 0L && filterEndDay < filterStartDay) {
+                long swap = filterStartDay;
+                filterStartDay = filterEndDay;
+                filterEndDay = swap;
+            }
         }
 
         listView = (ListView) findViewById(R.id.list_history);
         filterLabel = (TextView) findViewById(R.id.tv_history_filter);
+        overviewView = (TextView) findViewById(R.id.tv_history_overview);
         stateView = (TextView) findViewById(R.id.tv_history_state);
         progress = (ProgressBar) findViewById(R.id.progress_history);
-        allButton = (Button) findViewById(R.id.btn_history_all);
+        resetButton = (Button) findViewById(R.id.btn_history_reset);
+        trendButton = (Button) findViewById(R.id.btn_history_trend);
+        reportButton = (Button) findViewById(R.id.btn_history_report);
         adapter = new HistoryAdapter(this);
         listView.setAdapter(adapter);
         listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
@@ -66,35 +86,33 @@ public class HistoryListActivity extends Activity {
             }
         });
         stateView.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { loadData(); }
+            @Override public void onClick(View v) {
+                if (currentData == null) loadData();
+            }
         });
         findViewById(R.id.btn_history_back).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { finish(); }
         });
-        findViewById(R.id.btn_history_pick_date).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { showDatePicker(); }
-        });
-        allButton.setOnClickListener(new View.OnClickListener() {
+        findViewById(R.id.layout_history_range_filter).setOnClickListener(
+                new View.OnClickListener() {
+                    @Override public void onClick(View v) { showRangePicker(); }
+                });
+        resetButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                filterDay = ALL_DAYS;
+                filterStartDay = NO_DAY;
+                filterEndDay = NO_DAY;
                 updateFilterLabel();
                 loadData();
             }
         });
-        findViewById(R.id.btn_history_trend).setOnClickListener(new View.OnClickListener() {
+        trendButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openTrend(); }
         });
-        findViewById(R.id.btn_history_report).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                long initialDay = filterDay != ALL_DAYS
-                        ? filterDay
-                        : (adapter.getLatestDayStart() > 0L
-                        ? adapter.getLatestDayStart()
-                        : DateRanges.startOfDay(System.currentTimeMillis()));
-                ReportLauncher.chooseDateAndPreview(HistoryListActivity.this, initialDay);
-            }
+        reportButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { generateReport(); }
         });
         updateFilterLabel();
+        updateActionButtons(false);
     }
 
     @Override
@@ -106,91 +124,145 @@ public class HistoryListActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putLong(STATE_FILTER_DAY, filterDay);
+        outState.putLong(STATE_START_DAY, filterStartDay);
+        outState.putLong(STATE_END_DAY, filterEndDay);
+    }
+
+    private boolean isFilterActive() {
+        return filterStartDay >= 0L && filterEndDay >= 0L;
     }
 
     private void updateFilterLabel() {
-        if (filterDay == ALL_DAYS) {
-            filterLabel.setText("全部记录");
-            allButton.setVisibility(View.GONE);
+        if (isFilterActive()) {
+            filterLabel.setText(DateRanges.formatRange(filterStartDay, filterEndDay));
+            resetButton.setVisibility(View.VISIBLE);
         } else {
-            filterLabel.setText("筛选日期：" + DateRanges.formatDay(filterDay));
-            allButton.setVisibility(View.VISIBLE);
+            filterLabel.setText("全部记录");
+            resetButton.setVisibility(View.GONE);
         }
     }
 
     private void loadData() {
         final int generation = ++loadGeneration;
+        currentData = null;
         progress.setVisibility(View.VISIBLE);
         listView.setVisibility(View.GONE);
         stateView.setVisibility(View.VISIBLE);
         stateView.setText("正在加载…");
+        overviewView.setText("正在加载…");
+        updateActionButtons(false);
         HealthRepository.Callback<DayReviewData> callback =
                 new HealthRepository.Callback<DayReviewData>() {
                     @Override
                     public void onSuccess(DayReviewData value) {
                         if (generation != loadGeneration || isFinishing()) return;
-                        render(value);
+                        render(value == null ? new DayReviewData(
+                                Collections.<Measurement>emptyList(),
+                                Collections.<AlarmRecord>emptyList()) : value);
                     }
 
                     @Override
                     public void onError(Throwable error) {
                         if (generation != loadGeneration || isFinishing()) return;
+                        currentData = null;
                         logger.error("History", "load measurement history failed", error);
                         progress.setVisibility(View.GONE);
                         listView.setVisibility(View.GONE);
                         stateView.setVisibility(View.VISIBLE);
                         stateView.setText("历史记录加载失败：" + describe(error)
                                 + "\n\n点击此处重试。");
+                        overviewView.setText("加载失败");
+                        updateActionButtons(false);
                     }
                 };
-        if (filterDay == ALL_DAYS) {
-            repository.loadAllReview(callback);
+        if (isFilterActive()) {
+            repository.loadRangeReview(filterStartDay, filterEndDay, callback);
         } else {
-            repository.loadDayReview(filterDay, callback);
+            repository.loadAllReview(callback);
         }
     }
 
     private void render(DayReviewData data) {
+        currentData = data;
         adapter.setData(data);
         progress.setVisibility(View.GONE);
-        if (adapter.getCount() == 0) {
+        boolean empty = data.getMeasurements().isEmpty();
+        overviewView.setText(empty ? "暂无记录"
+                : "共 " + data.getMeasurements().size() + " 条 · 报警 "
+                + data.getAlarms().size() + " 次");
+        if (empty) {
             listView.setVisibility(View.GONE);
             stateView.setVisibility(View.VISIBLE);
-            stateView.setText(filterDay == ALL_DAYS
-                    ? "暂无测量记录。\n完成一次血压测量后，可在这里按日回顾。"
-                    : "所选日期没有测量记录。\n可以选择其他日期，或切换为全部记录。");
+            stateView.setText(isFilterActive()
+                    ? "该日期范围内没有测量记录"
+                    : "暂无测量记录。\n完成一次血压测量后，可在这里按日回顾。");
         } else {
             stateView.setVisibility(View.GONE);
             listView.setVisibility(View.VISIBLE);
         }
+        updateActionButtons(!empty);
     }
 
-    private void showDatePicker() {
-        CalendarDatePicker.show(this,
-                filterDay == ALL_DAYS ? System.currentTimeMillis() : filterDay,
-                "选择筛选日期",
-                new DatePickerDialog.OnDateSetListener() {
+    private void updateActionButtons(boolean enabled) {
+        trendButton.setEnabled(enabled);
+        reportButton.setEnabled(enabled);
+        trendButton.setAlpha(enabled ? 1f : 0.42f);
+        reportButton.setAlpha(enabled ? 1f : 0.55f);
+    }
+
+    private void showRangePicker() {
+        long initialStart;
+        long initialEnd;
+        if (isFilterActive()) {
+            initialStart = filterStartDay;
+            initialEnd = filterEndDay;
+        } else {
+            initialStart = adapter.getLatestDayStart() > 0L
+                    ? adapter.getLatestDayStart()
+                    : DateRanges.startOfDay(System.currentTimeMillis());
+            initialEnd = initialStart;
+        }
+        CalendarDatePicker.showRange(this, initialStart, initialEnd,
+                "选择开始日期", "选择结束日期",
+                new CalendarDatePicker.OnRangePickedListener() {
                     @Override
-                    public void onDateSet(android.widget.DatePicker view, int year,
-                                          int monthOfYear, int dayOfMonth) {
-                        filterDay = DateRanges.fromPickerDate(year, monthOfYear, dayOfMonth);
+                    public void onRangePicked(long startDayMillis, long endDayMillis) {
+                        filterStartDay = startDayMillis;
+                        filterEndDay = endDayMillis;
                         updateFilterLabel();
                         loadData();
                     }
                 });
     }
 
-    private void openTrend() {
-        long day;
-        if (filterDay != ALL_DAYS) {
-            day = filterDay;
-        } else if (adapter.getLatestDayStart() > 0L) {
-            day = adapter.getLatestDayStart();
-        } else {
-            day = DateRanges.startOfDay(System.currentTimeMillis());
+    /** Current filter, or the actual data span when the list is unfiltered. */
+    private long[] actionRange() {
+        if (currentData == null || currentData.getMeasurements().isEmpty()) return null;
+        if (isFilterActive()) return new long[]{filterStartDay, filterEndDay};
+        if (adapter.getEarliestDayStart() > 0L && adapter.getLatestDayStart() > 0L) {
+            return new long[]{adapter.getEarliestDayStart(), adapter.getLatestDayStart()};
         }
-        startActivity(TrendActivity.createIntent(this, day));
+        return null;
+    }
+
+    private void openTrend() {
+        long[] range = actionRange();
+        if (range == null) {
+            Toast.makeText(this, "当前筛选范围内没有测量记录，无法进行趋势分析",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        startActivity(TrendActivity.createIntent(this, range[0], range[1]));
+    }
+
+    private void generateReport() {
+        long[] range = actionRange();
+        if (range == null) {
+            Toast.makeText(this, "当前筛选范围内没有测量记录，无法生成报告",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ReportLauncher.openPreview(this, range[0], range[1]);
     }
 
     private static String describe(Throwable error) {
