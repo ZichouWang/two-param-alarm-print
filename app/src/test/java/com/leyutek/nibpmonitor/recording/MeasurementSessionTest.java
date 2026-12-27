@@ -27,7 +27,7 @@ public class MeasurementSessionTest {
         session.recordCuff(8_000L, 0);
 
         MeasurementSnapshot snapshot = MeasurementSnapshot.capture(
-                36.6f, 36.5f, true, true, 120, 80, 93, 72);
+                120, 80, 93, 72);
         MeasurementSession.Result result = session.finish(9_999L, snapshot);
         assertNotNull(result);
         assertFalse(session.isActive());
@@ -36,9 +36,9 @@ public class MeasurementSessionTest {
         assertEquals(0L, m.getId());
         assertEquals(9_999L, m.getMeasuredAt());
         assertEquals(9_999L, m.getCreatedAt());
-        assertEquals(36.6f, m.getTemp1(), 0.001f);
-        assertEquals(36.5f, m.getTemp2(), 0.001f);
-        assertTrue(m.isTemp1Lead());
+        assertEquals(38.0f, m.getTemp1(), 0.001f);
+        assertEquals(37.0f, m.getTemp2(), 0.001f);
+        assertFalse(m.isTemp1Lead());
         assertTrue(m.isTemp2Lead());
         assertEquals(120, m.getSys());
         assertEquals(80, m.getDia());
@@ -63,7 +63,7 @@ public class MeasurementSessionTest {
         session.start(1_000L, 1_000L);
         session.recordCuff(1_200L, 10);
         MeasurementSnapshot snapshot = MeasurementSnapshot.capture(
-                36.5f, 36.5f, true, true, 120, 80, 93, 70);
+                120, 80, 93, 70);
         MeasurementSession.Result first = session.finish(2_000L, snapshot);
         assertNotNull(first);
         session.recordCuff(2_100L, 99);
@@ -78,7 +78,7 @@ public class MeasurementSessionTest {
         session.start(1_000L, 5_000L);
         session.recordCuff(4_500L, 7);
         MeasurementSession.Result result = session.finish(6_000L,
-                MeasurementSnapshot.capture(36.5f, 36.5f, true, true, 120, 80, 93, 70));
+                MeasurementSnapshot.capture(120, 80, 93, 70));
         assertNotNull(result);
         assertEquals(0L, result.getWaveforms().get(0).getOffsetMs());
 
@@ -86,14 +86,13 @@ public class MeasurementSessionTest {
         session.recordCuff(8_500L, 5);
         session.cancel();
         assertFalse(session.isActive());
-        assertNull(session.finish(9_000L, MeasurementSnapshot.capture(
-                36.5f, 36.5f, true, true, 120, 80, 93, 70)));
+        assertNull(session.finish(9_000L, MeasurementSnapshot.capture(120, 80, 93, 70)));
     }
 
     @Test
     public void invalidNibpResultIsStillCapturedButMarkedInvalid() {
         MeasurementSnapshot snapshot = MeasurementSnapshot.capture(
-                36.5f, 36.5f, true, true, 80, 120, 0, 0);
+                80, 120, 0, 0);
         assertFalse(snapshot.hasNibp());
         MeasurementSession session = new MeasurementSession();
         session.start(1L, 1L);
@@ -102,6 +101,40 @@ public class MeasurementSessionTest {
         assertFalse(result.getMeasurement().hasNibp());
         assertTrue(MeasurementSnapshot.isValidNibpResult(120, 80, 93, 70));
         assertFalse(MeasurementSnapshot.isValidNibpResult(120, 120, 93, 70));
+    }
+
+    @Test
+    public void finishUsesLatestSessionTemperaturesWhenLiveDisplayFlagWasNeverOn() {
+        // Regression for "measure NIBP without tapping start monitoring":
+        // the Activity only records temperatures while the session is active,
+        // not into its live-display fields. Completion passes NIBP values only.
+        MeasurementSession session = new MeasurementSession();
+        session.start(10_000L, 20_000L);
+        session.recordTemperatures(21_000L, 36.8f, true, 37.1f, true);
+        session.recordTemperatures(22_000L, 37.2f, true, 36.9f, false);
+        MeasurementSession.Result result = session.finish(25_000L,
+                MeasurementSnapshot.capture(118, 76, 90, 66));
+        assertNotNull(result);
+        Measurement m = result.getMeasurement();
+        assertEquals(37.2f, m.getTemp1(), 0.001f);
+        assertEquals(36.9f, m.getTemp2(), 0.001f);
+        assertTrue(m.isTemp1Lead());
+        assertFalse(m.isTemp2Lead());
+        assertEquals(36.8f, result.getWaveforms().get(0).getValue(), 0.001);
+    }
+
+    @Test
+    public void finishWithoutTemperatureSamplesKeepsSafeZeroDefaults() {
+        MeasurementSession session = new MeasurementSession();
+        session.start(10_000L, 20_000L);
+        MeasurementSession.Result result = session.finish(25_000L,
+                MeasurementSnapshot.capture(118, 76, 90, 66));
+        assertNotNull(result);
+        assertEquals(0f, result.getMeasurement().getTemp1(), 0.001f);
+        assertEquals(0f, result.getMeasurement().getTemp2(), 0.001f);
+        assertFalse(result.getMeasurement().isTemp1Lead());
+        assertFalse(result.getMeasurement().isTemp2Lead());
+        assertTrue(result.getWaveforms().isEmpty());
     }
 
     private static void assertSample(WaveformSample sample, String channel, int index,

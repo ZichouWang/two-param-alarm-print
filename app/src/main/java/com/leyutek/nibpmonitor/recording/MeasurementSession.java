@@ -15,6 +15,8 @@ import java.util.List;
  * independent per channel; offsets are clamped to be non-negative. A
  * temperature channel is recorded only while its lead is on and its value is
  * in a plausible finite range, avoiding a flat zero curve for a detached lead.
+ * The same active-window temperature updates seed the finished measurement's
+ * temperature snapshot, independent of the Activity's live-display flag.
  */
 public final class MeasurementSession {
     private boolean active;
@@ -23,6 +25,10 @@ public final class MeasurementSession {
     private int nextCuffIndex;
     private int nextTemp1Index;
     private int nextTemp2Index;
+    private float latestTemp1;
+    private float latestTemp2;
+    private boolean latestTemp1Lead;
+    private boolean latestTemp2Lead;
 
     public synchronized void start(long wallTimeMs, long elapsedRealtimeMs) {
         clear();
@@ -51,6 +57,10 @@ public final class MeasurementSession {
                                                 float temp2, boolean temp2Lead) {
         if (!active) return;
         long offset = offsetMs(elapsedRealtimeMs);
+        latestTemp1 = temp1;
+        latestTemp2 = temp2;
+        latestTemp1Lead = temp1Lead;
+        latestTemp2Lead = temp2Lead;
         if (temp1Lead && isRecordableTemperature(temp1)) {
             waveforms.add(WaveformSample.builder()
                     .measurementId(0L)
@@ -81,10 +91,10 @@ public final class MeasurementSession {
         Measurement measurement = Measurement.builder()
                 .patientId(null)
                 .measuredAt(completedAtWallMs)
-                .temp1(snapshot.getTemp1())
-                .temp2(snapshot.getTemp2())
-                .temp1Lead(snapshot.isTemp1Lead())
-                .temp2Lead(snapshot.isTemp2Lead())
+                .temp1(latestTemp1)
+                .temp2(latestTemp2)
+                .temp1Lead(latestTemp1Lead)
+                .temp2Lead(latestTemp2Lead)
                 .sys(snapshot.getSys())
                 .dia(snapshot.getDia())
                 .map(snapshot.getMap())
@@ -114,6 +124,10 @@ public final class MeasurementSession {
         nextCuffIndex = 0;
         nextTemp1Index = 0;
         nextTemp2Index = 0;
+        latestTemp1 = 0f;
+        latestTemp2 = 0f;
+        latestTemp1Lead = false;
+        latestTemp2Lead = false;
     }
 
     private static boolean isRecordableTemperature(float value) {

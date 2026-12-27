@@ -393,7 +393,6 @@ public class MainActivity extends Activity {
                             mNIBPPRText.setText(String.valueOf(mNIBPPulseRate));
                             // Persist the completed session before the live state is reset.
                             mMeasurementRecorder.finishSession(MeasurementSnapshot.capture(
-                                    mTemp1Data, mTemp2Data, mTemp1Lead, mTemp2Lead,
                                     mNIBPSysPres, mNIBPDiaPres, mNIBPMapPres, mNIBPPulseRate));
                             mChatService.proParaBoardData.setIsNIBPEnd(false);
                             mNIBPStartMeas = false;

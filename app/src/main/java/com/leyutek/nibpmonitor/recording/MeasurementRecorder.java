@@ -77,6 +77,8 @@ public final class MeasurementRecorder {
     /**
      * Finishes collection, reads the current ConfigManager snapshot, asks the
      * replaceable AlarmRecorder for placeholder alarms and persists atomically.
+     * Temperature/lead fields come from the session-owned recording window;
+     * the caller only supplies completed NIBP values.
      */
     public void finishSession(final MeasurementSnapshot snapshot) {
         final MeasurementSession.Result recorded = session.finish(System.currentTimeMillis(), snapshot);
