@@ -57,3 +57,22 @@ NIBPMonitor/
 * [GitHub 官方 Android `.gitignore` 模板](https://github.com/github/gitignore/blob/main/Android.gitignore)
 * [Git 中文入门](https://git-scm.com/book/zh/v2)
 
+## 5\. 数据存储与回顾、单日报告导出模块（2026-12-27 新增）
+
+本轮在不升级 SDK/依赖、不引入第三方库、不迁移 AndroidX 的前提下新增：
+
+* **数据层**：`nibpmonitor.db` v1（`measurement` / `alarm` / `waveform`），`MeasurementDao` / `AlarmDao` / `WaveformDao`，单线程 `HealthRepository`；血压测量完成时旁路写入测量与 CUFF/TEMP1/TEMP2 波形。体温/导联快照由采集会话持有，不依赖界面“开始监测”显示开关。`alarm` 表仅提供存储/查询，不合成阈值报警；健康评估与阈值判读不在本轮范围。
+* **回顾 UI**：`HistoryListActivity`（倒序按日分组、单日筛选、空态）、`RecordDetailActivity`（全部字段、关联报警显示、自定义波形回放：播放/暂停/拖动/倍速/CUFF 与双通道体温）、`TrendActivity`（选日期、三泳道折线趋势）。
+* **报告**：`HealthStatsProvider` + `MockHealthStatsProvider`、`DailyReportAssembler`、单日 `PdfDocument` 分页 PDF（`ReportPdfRenderer` / `ReportPagination`）、`PdfRenderer` 在线预览（翻页/缩放）、`AppDirs.getReportsDir()` 唯一文件导出及显式失败/日志。系统打印、区间报告/区间趋势、健康评估和 `ThresholdAlarmRecorder` 占位报警已移到后续分支，不在本 PR 范围。
+* **入口**：主界面“历史记录”“日报 / 报告”；历史列表/趋势/详情均可达日报。
+* **日期选择**：日报、历史筛选、趋势统一使用 `CalendarDatePicker` 日历网格弹窗，点选日期后确认（不再使用滚轮/Spinner 形式）。
+
+验证命令：
+
+```bat
+.\gradlew.bat assembleDebug --console=plain
+.\gradlew.bat testDebugUnitTest --console=plain
+.\gradlew.bat connectedDebugAndroidTest --console=plain
+```
+
+截至整改后本地验证：JVM 单测 **89** 个通过（0 失败/错误/跳过）；`Pixel_6_API_36` 仪器测试 **12** 个通过（DAO CRUD + 真实单日 PDF 渲染冒烟）；`assembleDebug` 成功。`lintDebug` 为既有 **1 个** `ExpiredTargetSdkVersion` error（targetSdk 28 为基线既有）和 **157** 个 warning（基线 158，无新增 warning；ButtonStyle 仅对项目自定义平板按钮加了显式 lint 忽略）。
